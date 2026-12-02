@@ -11,7 +11,8 @@ const ENV_KEYS = [
   "MAILCHIMP_AUDIENCE_ID",
   "MAILCHIMP_REGION_MERGE_FIELD",
   "MAILCHIMP_STATUS_IF_NEW",
-  "TURNSTILE_SECRET_KEY"
+  "TURNSTILE_SECRET_KEY",
+  "TURNSTILE_SITE_KEY"
 ];
 
 function saveEnv() {
@@ -35,6 +36,7 @@ function useTestConfig() {
   process.env.MAILCHIMP_SERVER_PREFIX = "us7";
   process.env.MAILCHIMP_AUDIENCE_ID = "e2b49520e8";
   process.env.TURNSTILE_SECRET_KEY = "test-turnstile-secret";
+  process.env.TURNSTILE_SITE_KEY = "0x4AAAAAAAtestsitekey";
 }
 
 // Answers the Turnstile check, then hands Mailchimp calls to the test's own fake.
@@ -89,8 +91,8 @@ test("GET reports the provider when Mailchimp and Turnstile are set", async () =
   useTestConfig();
   const res = responseRecorder();
   await handler({ method: "GET" }, res);
-  assert.deepEqual(res.json(), { configured: true, provider: "mailchimp" });
-  assert.doesNotMatch(res.body, /test-key|e2b49520e8/);
+  assert.deepEqual(res.json(), { configured: true, provider: "mailchimp", siteKey: "0x4AAAAAAAtestsitekey" });
+  assert.doesNotMatch(res.body, /test-key|e2b49520e8|test-turnstile-secret/);
   restoreEnv(saved);
 });
 
@@ -131,9 +133,9 @@ test("POST upserts a member and maps region onto the configured merge field", as
     assert.equal(res.statusCode, 200);
     assert.match(res.json().message, /confirm/i);
     const email = "fan@example.com";
-    assert.equal(received.url, mailchimp.memberUrl(mailchimp.readConfig(process.env), email));
+    assert.equal(received.url, mailchimp.memberUrl(mailchimp.readConfig(process.env, { audienceId: "e2b49520e8" }), email));
     assert.equal(received.options.method, "PUT");
-    assert.equal(received.options.headers.Authorization, mailchimp.authorization(mailchimp.readConfig(process.env)));
+    assert.equal(received.options.headers.Authorization, mailchimp.authorization(mailchimp.readConfig(process.env, { audienceId: "e2b49520e8" })));
     assert.deepEqual(JSON.parse(received.options.body), {
       email_address: email,
       status_if_new: "pending",
@@ -222,6 +224,21 @@ test("a mismatched key suffix is not treated as configured", async () => {
   const res = responseRecorder();
   await handler({ method: "POST", body: validBody }, res);
   assert.equal(res.statusCode, 503);
+  restoreEnv(saved);
+});
+
+test("only the API key and the two Turnstile keys are needed", async () => {
+  const saved = saveEnv();
+  clearEnv();
+  process.env.MAILCHIMP_API_KEY = "test-key-us7";
+  process.env.TURNSTILE_SECRET_KEY = "test-turnstile-secret";
+  process.env.TURNSTILE_SITE_KEY = "0x4AAAAAAAtestsitekey";
+  const config = mailchimp.readConfig(process.env, { audienceId: "e2b49520e8" });
+  assert.equal(config.server, "us7");
+  assert.equal(config.audienceId, "e2b49520e8");
+  const res = responseRecorder();
+  await handler({ method: "GET" }, res);
+  assert.equal(res.json().configured, true);
   restoreEnv(saved);
 });
 

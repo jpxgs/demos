@@ -103,16 +103,17 @@ The graph is one `script#event-jsonld`. It is removed when there is nothing to p
 
 `GET /api/subscribe/` returns `{ "configured": false }` or `{ "configured": true, "provider": "mailchimp" }`. It never returns the key or the audience id.
 
-`POST` validates email, region, and `consent === true`. A non-empty `website` field returns a normal success message and does not call Mailchimp. Then the `token` is checked with `POST https://challenges.cloudflare.com/turnstile/v0/siteverify` (secret, token, first `x-forwarded-for` address). Anything but `success: true` with action `signup` is a 403 and Mailchimp is not called. The endpoint reports `configured: false` and refuses signups with 503 unless `TURNSTILE_SECRET_KEY` is set as well as the Mailchimp values. A valid signup is `PUT https://{server}.api.mailchimp.com/3.0/lists/{audience}/members/{md5}` with `status_if_new` and `merge_fields`. The URL is built only from the validated server prefix and audience id. The user does not choose the host.
+`POST` validates email, region, and `consent === true`. A non-empty `website` field returns a normal success message and does not call Mailchimp. Then the `token` is checked with `POST https://challenges.cloudflare.com/turnstile/v0/siteverify` (secret, token, first `x-forwarded-for` address). Anything but `success: true` with action `signup` is a 403 and Mailchimp is not called. The endpoint reports `configured: false` and refuses signups with 503 unless the API key and both Turnstile keys are set. A valid signup is `PUT https://{server}.api.mailchimp.com/3.0/lists/{audience}/members/{md5}` with `status_if_new` and `merge_fields`. The URL is built only from the validated server prefix and audience id. The user does not choose the host.
 
 | Variable | Role |
 | --- | --- |
-| `MAILCHIMP_API_KEY` | Marketing API key. The suffix after `-` must match the server prefix |
-| `MAILCHIMP_SERVER_PREFIX` | datacenter, such as `us7` |
-| `MAILCHIMP_AUDIENCE_ID` | audience id |
+| `MAILCHIMP_API_KEY` | Marketing API key. Required |
+| `MAILCHIMP_SERVER_PREFIX` | datacenter, such as `us7`. Defaults to the key's suffix; must match it |
+| `MAILCHIMP_AUDIENCE_ID` | audience id. Defaults to `mailchimp.audienceId` in `data/site.json` |
 | `MAILCHIMP_REGION_MERGE_FIELD` | merge tag, default `REGION` |
 | `MAILCHIMP_STATUS_IF_NEW` | `pending` (default) or `subscribed` |
-| `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile secret. The public site key is `turnstileSiteKey` in `data/site.json` |
+| `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile secret. Required |
+| `TURNSTILE_SITE_KEY` | Turnstile public site key. Required (or `turnstileSiteKey` in `data/site.json`). `GET /api/subscribe/` returns it to the page, which loads Turnstile only when `configured` is true |
 
 The public form identifiers, confirmed from the list's own hosted page, are server `us7`, user `99a44c5b158aed2fa397e1429`, audience `e2b49520e8`. That hosted page collects name, email, city, state, postal code, and country. It has no region field. The on-site region value will be rejected until a merge field with the configured tag exists.
 

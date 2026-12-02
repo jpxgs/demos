@@ -26,7 +26,7 @@ The repository and the hosting project are still in the agency accounts. Until t
 ## What is deliberately not finished
 
 - No upcoming shows are listed. None were confirmed, and none were invented. The dates section says no dates are announced and points to the mailing list.
-- The mailing-list form is on the page in preview mode. It sends signups through `api/subscribe.js`, which checks Cloudflare Turnstile before Mailchimp. It opens once the Mailchimp API key, the Turnstile keys and the `REGION` field are in place. See `docs/MAILING-LIST.md`.
+- The mailing-list form is on the page. It sends signups through `api/subscribe.js`, which checks Cloudflare Turnstile before Mailchimp. It opens by itself once the Mailchimp API key and the two Turnstile keys are in the host settings. See `docs/MAILING-LIST.md`.
 - No headshot is published. The biography has a place for approved photos. Nothing is shown until a file is added.
 - Contact and booking details are not published. The footer says they have not been supplied.
 - Copies of the old site that could be saved are in `archive/`. The pages, capture dates, and anything that failed are listed in `docs/OLD-SITE.md`. The archive section links to them.

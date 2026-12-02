@@ -13,6 +13,12 @@ function readSecret(env) {
   return String((env || {}).TURNSTILE_SECRET_KEY || "").trim();
 }
 
+// The site key is public. It comes from the host setting, or data/site.json.
+function readSiteKey(env, site) {
+  const key = String((env || {}).TURNSTILE_SITE_KEY || (site && site.turnstileSiteKey) || "").trim();
+  return /^[0-9A-Za-z_-]{10,100}$/.test(key) ? key : "";
+}
+
 function clientIp(req) {
   const forwarded = String((req && req.headers && req.headers["x-forwarded-for"]) || "");
   return forwarded.split(",")[0].trim();
@@ -34,4 +40,4 @@ async function verify(secret, token, ip) {
   return Boolean(result && result.success === true && (!result.action || result.action === ACTION));
 }
 
-module.exports = { VERIFY_URL, ACTION, readSecret, clientIp, verify };
+module.exports = { VERIFY_URL, ACTION, readSecret, readSiteKey, clientIp, verify };

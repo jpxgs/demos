@@ -41,6 +41,7 @@
     off: "Signups are turned off on this copy."
   };
   const CHECK_MISSING = "The signup check has not loaded. Please wait a moment and try again.";
+  const NOT_OPEN = "The mailing list opens soon. Please check back.";
 
   function signupMode(site) {
     const mode = site && site.signupMode;
@@ -79,6 +80,7 @@
     visitorMessage,
     REGION_REJECTION,
     MODE_STATUS,
-    CHECK_MISSING
+    CHECK_MISSING,
+    NOT_OPEN
   };
 });

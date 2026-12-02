@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://demostanhope.vercel.app/sitemap.xml
+Sitemap: https://www.dougstanhope.com/sitemap.xml

@@ -29,11 +29,24 @@
       return site;
     });
 
+  // Asks the server whether signups are set up. The answer carries the public bot-check key.
+  let serverState = null;
+  function serverReady() {
+    if (!serverState) {
+      serverState = fetch(helper.ENDPOINT, { headers: { Accept: "application/json" }, cache: "no-store" })
+        .then((response) => (response.ok ? response.json() : {}))
+        .catch(() => ({}));
+    }
+    return serverState;
+  }
+
   function loadTurnstile() {
     if (loading) return loading;
-    loading = siteReady.then((data) => {
-      const key = helper.siteKey(data);
-      if (!key || helper.signupMode(data) !== "live" || !check) return null;
+    loading = siteReady.then(async (data) => {
+      if (helper.signupMode(data) !== "live" || !check) return null;
+      const state = await serverReady();
+      const key = helper.siteKey({ turnstileSiteKey: state && state.siteKey }) || helper.siteKey(data);
+      if (!state || !state.configured || !key) return null;
       return new Promise((resolve, reject) => {
         const script = document.createElement("script");
         script.src = helper.TURNSTILE_SCRIPT;
@@ -78,6 +91,12 @@
     const mode = helper.signupMode(data);
     if (mode !== "live") {
       status.textContent = helper.MODE_STATUS[mode];
+      return;
+    }
+
+    const state = await serverReady();
+    if (!state || !state.configured) {
+      status.textContent = helper.NOT_OPEN;
       return;
     }
 

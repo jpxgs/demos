@@ -18,19 +18,22 @@ const REGIONS = [
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function readConfig(env) {
+function readConfig(env, defaults) {
   const source = env || {};
+  const fallback = defaults || {};
   const apiKey = String(source.MAILCHIMP_API_KEY || "").trim();
-  const server = String(source.MAILCHIMP_SERVER_PREFIX || "").trim().toLowerCase();
-  const audienceId = String(source.MAILCHIMP_AUDIENCE_ID || "").trim();
+  // The key ends in its data center, such as "-us7", so the prefix only needs setting when it differs.
+  const keySuffix = ((apiKey.match(/-([a-z0-9]+)$/i) || [])[1] || "").toLowerCase();
+  const server = String(source.MAILCHIMP_SERVER_PREFIX || keySuffix).trim().toLowerCase();
+  // The audience id is public and already in data/site.json; the variable overrides it.
+  const audienceId = String(source.MAILCHIMP_AUDIENCE_ID || fallback.audienceId || "").trim();
   const regionField = String(source.MAILCHIMP_REGION_MERGE_FIELD || "REGION").trim().toUpperCase();
   const statusIfNew = String(source.MAILCHIMP_STATUS_IF_NEW || "pending").trim().toLowerCase();
-  const keyServer = ((apiKey.match(/-([a-z0-9]+)$/i) || [])[1] || "").toLowerCase();
   const serverOk = /^[a-z0-9]{2,10}$/.test(server);
   const audienceOk = /^[A-Za-z0-9]+$/.test(audienceId);
   const fieldOk = /^[A-Z0-9_]{1,10}$/.test(regionField);
   const statusOk = statusIfNew === "pending" || statusIfNew === "subscribed";
-  const suffixOk = Boolean(apiKey) && keyServer === server;
+  const suffixOk = Boolean(apiKey) && keySuffix === server;
   const configured = Boolean(apiKey && serverOk && audienceOk && fieldOk && statusOk && suffixOk);
   return {
     apiKey,

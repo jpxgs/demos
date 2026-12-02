@@ -26,7 +26,9 @@ const stubs = [
   ["recordings", "Press", "press"],
   ["books", "Press", "press"],
   ["journal", "Podcast", "podcast"],
-  ["store", "Contact", "footer"]
+  ["store", "Contact", "footer"],
+  ["pastgigs", "Archive", "archive"],
+  ["cart", "Contact", "footer"]
 ];
 
 function write(file, text) {

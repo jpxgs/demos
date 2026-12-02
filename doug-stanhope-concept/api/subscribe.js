@@ -3,10 +3,11 @@
  *
  * Required environment variables (set in the host, never in the files):
  *   MAILCHIMP_API_KEY
- *   MAILCHIMP_SERVER_PREFIX
- *   MAILCHIMP_AUDIENCE_ID
+ *   TURNSTILE_SITE_KEY
  *   TURNSTILE_SECRET_KEY
  * Optional:
+ *   MAILCHIMP_SERVER_PREFIX       (default: the end of the API key, such as us7)
+ *   MAILCHIMP_AUDIENCE_ID         (default: mailchimp.audienceId in data/site.json)
  *   MAILCHIMP_REGION_MERGE_FIELD  (default REGION)
  *   MAILCHIMP_STATUS_IF_NEW       (pending or subscribed; default pending)
  *
@@ -18,6 +19,7 @@
 
 const mailchimp = require("./_mailchimp");
 const turnstile = require("./_turnstile");
+const site = require("../data/site.json");
 
 function send(res, status, body) {
   res.statusCode = status;
@@ -39,12 +41,14 @@ function readBody(req) {
 }
 
 module.exports = async function handler(req, res) {
-  const config = mailchimp.readConfig(process.env);
+  const config = mailchimp.readConfig(process.env, site.mailchimp);
   const secret = turnstile.readSecret(process.env);
-  const ready = config.configured && Boolean(secret);
+  const siteKey = turnstile.readSiteKey(process.env, site);
+  const ready = config.configured && Boolean(secret) && Boolean(siteKey);
 
   if (req.method === "GET") {
-    return send(res, 200, ready ? { configured: true, provider: "mailchimp" } : { configured: false });
+    // The page asks this before showing the bot check. Only the public site key is returned.
+    return send(res, 200, ready ? { configured: true, provider: "mailchimp", siteKey } : { configured: false });
   }
 
   if (req.method !== "POST") {

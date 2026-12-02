@@ -46,7 +46,6 @@ test("the form sends to the protected endpoint, not straight to Mailchimp", () =
   assert.doesNotMatch(html, /name="b_[a-zA-Z0-9_]+"/);
   assert.equal(embed.ENDPOINT, "api/subscribe/");
   assert.ok(["live", "preview", "off"].includes(site.signupMode), site.signupMode);
-  if (site.signupMode === "live") assert.ok(embed.siteKey(site), "live signup needs turnstileSiteKey");
   if (site.signupMode === "off") {
     assert.match(html, /<form id="mailing-list-form"[^>]* hidden>/);
     assert.doesNotMatch(html, /<p id="signup-off"[^>]* hidden>/);
@@ -92,7 +91,7 @@ test("internal pages point back at the single page and do not keep the old Patre
     assert.doesNotMatch(html, /href="https:\/\/www\.avclub\.com\/"/, path.relative(root, file));
     assert.doesNotMatch(html, /href="https:\/\/www\.heraldscotland\.com\/"/, path.relative(root, file));
   }
-  for (const folder of ["tour", "podcast", "about", "press", "recordings", "books", "journal", "store"]) {
+  for (const folder of ["tour", "podcast", "about", "press", "recordings", "books", "journal", "store", "pastgigs", "cart"]) {
     const html = read(folder + "/index.html");
     assert.match(html, /noindex/);
     const origin = JSON.parse(read("data/site.json")).siteUrl.replace(/\/+$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

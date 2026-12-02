@@ -144,14 +144,12 @@
     "links": [
       { "label": "Recovered copies of the old site", "href": "archive/index.html" },
       { "label": "10 April 2010 capture", "href": "https://web.archive.org/web/20100410005005/http://www.dougstanhope.com/" },
-      { "label": "19 November 2014 capture", "href": "https://web.archive.org/web/20141119173529/http://www.dougstanhope.com/" },
-      { "label": "Official journal", "href": "https://www.dougstanhope.com/journal" }
+      { "label": "19 November 2014 capture", "href": "https://web.archive.org/web/20141119173529/http://www.dougstanhope.com/" }
     ]
   },
   "contact": {
     "text": "Contact and booking details have not been supplied for this site.",
     "links": [
-      { "label": "Official site", "href": "https://www.dougstanhope.com/" },
       { "label": "eBay", "href": "https://www.ebay.com/sch/i.html?_ssn=stinkchicken" }
     ]
   },
@@ -163,7 +161,6 @@
     { "label": "Reddit", "href": "https://www.reddit.com/r/DougStanhope/" }
   ],
   "sameAs": [
-    "https://www.dougstanhope.com/",
     "https://en.wikipedia.org/wiki/Doug_Stanhope",
     "https://www.wikidata.org/wiki/Q1251875",
     "https://podcasts.apple.com/us/podcast/the-doug-stanhope-podcast/id610821246",

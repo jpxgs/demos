@@ -19,26 +19,25 @@ Signups stay off until every required setting below is in place, so the list is 
 
 ## The form mode
 
-`data/site.json` has `signupMode`.
+`data/site.json` has `signupMode`. It is `live`, and nothing in the files needs to change to open signups: the form opens by itself once the three host settings below exist. Until then a visitor who submits sees "The mailing list opens soon. Please check back."
 
-- `live` sends the form to `api/subscribe.js`. Use this on the real site, together with `turnstileSiteKey`.
-- `preview` shows the same form and checks the fields. Submitting it sends nothing. The page says: "Preview copy: signup is not sent. On the live site this goes to the mailing list." The demo address uses this.
-- `off` hides the form and shows "The mailing list form is turned off on this copy."
+- `live` (default) sends the form to `api/subscribe.js` once the host is set up.
+- `preview` shows the form and sends nothing, for a copy that must never sign anyone up.
+- `off` hides the form.
 
 After you change `signupMode`, run `node scripts/apply-site-config.js`.
 
 ## Setup, once
 
-Four values go into the host's environment variables. In Vercel: the project, then **Settings**, then **Environment Variables**. Never put them in the site files or in email.
+Three values go into the host's environment variables. In Vercel: the project, then **Settings**, then **Environment Variables**. Then redeploy. Never put them in the site files.
 
 | Name | Where it comes from |
 | --- | --- |
-| `MAILCHIMP_API_KEY` | Mailchimp: profile menu, **Profile**, **Extras**, **API keys**, **Create A Key**. It ends in the server prefix, such as `-us7`. |
-| `MAILCHIMP_SERVER_PREFIX` | The part after the dash in the key, such as `us7`. |
-| `MAILCHIMP_AUDIENCE_ID` | Mailchimp: **Audience**, **Settings**, **Audience name and defaults**. It is `e2b49520e8` today. |
-| `TURNSTILE_SECRET_KEY` | Cloudflare: see below. |
+| `MAILCHIMP_API_KEY` | Mailchimp: profile menu, **Profile**, **Extras**, **API keys**, **Create A Key**. |
+| `TURNSTILE_SITE_KEY` | Cloudflare Turnstile: see below. Public. |
+| `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile: see below. Not public. |
 
-Optional: `MAILCHIMP_REGION_MERGE_FIELD` (default `REGION`) and `MAILCHIMP_STATUS_IF_NEW` (default `pending`, which is double opt-in; leave it).
+Optional: `MAILCHIMP_SERVER_PREFIX` (default: the end of the API key, such as `us7`), `MAILCHIMP_AUDIENCE_ID` (default: `audienceId` in `data/site.json`, `e2b49520e8` today), `MAILCHIMP_REGION_MERGE_FIELD` (default `REGION`) and `MAILCHIMP_STATUS_IF_NEW` (default `pending`: every new signup gets a confirmation email, whatever the audience's own opt-in setting, which only applies to Mailchimp's own forms).
 
 ### Cloudflare Turnstile
 
@@ -46,15 +45,12 @@ Turnstile is free. It needs a Cloudflare account, but the domain does not have t
 
 1. Sign in at dash.cloudflare.com, or create an account.
 2. Open **Turnstile**, then **Add widget**.
-3. Name it `dougstanhope.com`. Add the hostnames `dougstanhope.com` and `www.dougstanhope.com`. Add the preview address too while you test.
+3. Name it `dougstanhope.com`. Add the hostnames `dougstanhope.com` and `demostanhope.vercel.app` (a hostname covers its subdomains, so `www` is included).
 4. Widget mode: **Managed**.
 5. Create. Cloudflare shows a **site key** and a **secret key**.
-6. Put the site key in `data/site.json` as `turnstileSiteKey`. It is public.
-7. Put the secret key in the host as `TURNSTILE_SECRET_KEY`. It is not public.
+6. Put the site key in the host as `TURNSTILE_SITE_KEY` and the secret key as `TURNSTILE_SECRET_KEY`. Redeploy.
 
-Then set `signupMode` to `live`, run `node scripts/apply-site-config.js`, and publish. Environment variables only take effect on the next deployment.
-
-To check the setup, open `/api/subscribe/` on the site. It shows `{"configured":true,"provider":"mailchimp"}` when all four values are present, or `{"configured":false}` when any is missing. It never shows the values.
+To check the setup, open `/api/subscribe/` on the site. It shows `"configured":true` and the public site key when all three values are present, or `{"configured":false}` when any is missing. It never shows the API key or the secret.
 
 ## Create the REGION field in Mailchimp
 
@@ -91,7 +87,7 @@ Mailchimp still has its own hosted signup page and embedded-form address for thi
 | The signup check did not pass. Please try again. | Turnstile refused the token. A real person can try again. |
 | The signup check has not loaded. Please wait a moment and try again. | Turnstile did not finish loading, often a blocked script or a very slow connection. |
 | That signup did not go through. The mailing list does not have a region field yet | The `REGION` tag is missing or spelled differently. |
-| The mailing list is not open yet. | One of the four settings is missing. |
+| The mailing list opens soon. Please check back. | One of the three host settings is missing, or the site was not redeployed after adding them. |
 | Preview copy: signup is not sent | `signupMode` is `preview`. |
 | The mailing list form is turned off on this copy | `signupMode` is `off`. |
 
