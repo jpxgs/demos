@@ -17,7 +17,7 @@ Paths below start at the site folder, the folder that contains `index.html`. In 
 | Headshots | an image in `assets/press/`, plus an entry in `data/content.json` `headshots` |
 | Podcast links, player, episode notes | `data/content.json`, field `podcast` |
 | Press links | `data/content.json`, field `press` |
-| Social, store, and contact links | `data/content.json`, fields `social` and `contact` |
+| Social and contact links | `data/content.json`, fields `social` and `contact` |
 | Public address and whether the form is on | `data/site.json`, then `node scripts/apply-site-config.js` |
 | Layout or behavior | a developer. Do not edit `style.css` or the scripts for a content change |
 

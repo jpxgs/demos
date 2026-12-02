@@ -153,7 +153,6 @@
     "text": "Contact and booking details have not been supplied for this site.",
     "links": [
       { "label": "Official site", "href": "https://www.dougstanhope.com/" },
-      { "label": "Store", "href": "https://www.dougstanhope.com/store" },
       { "label": "eBay", "href": "https://www.ebay.com/sch/i.html?_ssn=stinkchicken" }
     ]
   },

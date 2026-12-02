@@ -14,7 +14,7 @@ The page is one document. The order is fixed in `index.html` and covered by `tes
 6. Work. Discography, books, and screen credits, as a ruled list.
 7. Press. Articles and interviews, then the source list.
 8. Archive. Past dates transcribed from the previous page, plus links to the Internet Archive and the official past-gigs and journal pages. The official past-gigs page was opened on 12 November 2026 and was not retyped.
-9. Footer. Contact and booking, store, and social links.
+9. Footer. Contact and booking, eBay, and social links.
 
 Smooth scrolling is on, and it is turned off for `prefers-reduced-motion`. A light border groups the podcast links and separates show rows. There is no hero, illustration, gradient, or icon set.
 
@@ -174,4 +174,4 @@ Latest local run before this handoff: 32 unit tests passed, 1 skipped (no Mailch
 - JavaScript is required for dates, biography, press, and the footer links, because those come from the JSON files. Headings, the mailing-list fallback, and a short `noscript` list do not.
 - Country codes on the transcribed archive are a normalization of text that was already on the page, not a new research pass.
 - Repository and hosting access have not been transferred. Editing docs do not make the team able to publish until that access exists.
-- Store prices from the previous page were not carried over. Every row linked to the store homepage, so the list could not stay accurate. The footer links to the official store and to the eBay seller id `stinkchicken` taken from the official store page.
+- Store prices from the previous page were not carried over. Every row linked to the store homepage, so the list could not stay accurate. The footer links to the eBay seller id `stinkchicken` taken from the official store page. The footer store link was removed on 2 December 2026.
