@@ -122,7 +122,7 @@ No live call was made. The unit test that would ping Mailchimp skips when the th
 
 `vercel.json` sets `trailingSlash: true`, so the browser calls `./api/subscribe/`, `./api/podcast/` and `./api/shows/` with the slash. A slash-less POST can be redirected and lose the method. The CSP allows `https://challenges.cloudflare.com` in `script-src` and `frame-src` for Turnstile, and no longer allows `list-manage.com`.
 
-`api/podcast.js` returns the shape of `data/podcast.json` with `s-maxage=3600`. `api/shows.js` returns the file rows merged with the published sheet in `showsSheetCsv` (sheet wins on the same id), with `s-maxage=300`. Invalid sheet rows are dropped and counted in `X-Shows-Skipped`. If the sheet fails, the file rows are returned alone. `js/site.js` falls back to the data files when either endpoint is missing.
+`api/podcast.js` returns the shape of `data/podcast.json` with `s-maxage=3600`. `api/shows.js` returns the file rows merged with the published sheet in the `SHOWS_SHEET_CSV_URL` environment variable (or `showsSheetCsv` in `data/site.json`) (sheet wins on the same id), with `s-maxage=300`. Invalid sheet rows are dropped and counted in `X-Shows-Skipped`. If the sheet fails, the file rows are returned alone. `js/site.js` falls back to the data files when either endpoint is missing.
 
 ## Content and headshots
 

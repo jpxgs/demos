@@ -64,6 +64,26 @@ function fakeRes() {
   return { headers: {}, statusCode: 0, body: "", setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, end(b) { this.body = b; } };
 }
 
+test("the sheet link can come from the host setting", async () => {
+  const realFetch = global.fetch;
+  const saved = process.env.SHOWS_SHEET_CSV_URL;
+  let asked = "";
+  process.env.SHOWS_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-env/pub?output=csv";
+  delete require.cache[require.resolve("../api/shows")];
+  const handler = require("../api/shows");
+  try {
+    global.fetch = async (url) => { asked = url; return { ok: true, text: async () => csv }; };
+    const res = fakeRes();
+    await handler({ method: "GET" }, res);
+    assert.equal(asked, process.env.SHOWS_SHEET_CSV_URL);
+    assert.equal(res.headers["x-shows-source"], "file+sheet");
+  } finally {
+    global.fetch = realFetch;
+    if (saved === undefined) delete process.env.SHOWS_SHEET_CSV_URL; else process.env.SHOWS_SHEET_CSV_URL = saved;
+    delete require.cache[require.resolve("../api/shows")];
+  }
+});
+
 test("the shows endpoint serves the file when no sheet is set, and is cached", async () => {
   const handler = require("../api/shows");
   const res = fakeRes();

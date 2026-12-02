@@ -10,7 +10,11 @@ Past dates stay in `data/shows.json`. The page shows the sheet's rows and the fi
 2. Delete the example row (the one dated 2099). Keep the first row of column names.
 3. Choose **File**, **Share**, **Publish to web**. Under **Link**, pick the tab with the dates and **Comma-separated values (.csv)**. Choose **Publish**.
 4. Copy the link it shows. It starts with `https://docs.google.com/spreadsheets/d/e/` and ends with `output=csv`.
-5. Send that link to whoever maintains the site. It goes into `data/site.json` as `showsSheetCsv`, once. After that, nobody touches the files for dates.
+5. In Vercel, open the site's project, then **Settings**, then **Environment Variables**. Add one named `SHOWS_SHEET_CSV_URL` and paste the link as its value. Save.
+6. Open **Deployments**, choose the newest one's menu (the three dots), and choose **Redeploy**. Settings only take effect on a new deployment.
+7. After a minute, open the site. Your dates are under Tour dates.
+
+That is the only setup. After that, nobody touches the site for dates. Editing the sheet is enough.
 
 Publishing to the web makes the sheet's contents public, which is fine for tour dates. Do not put anything else in that sheet. Editing rights stay with the people you share the sheet with.
 
@@ -40,7 +44,7 @@ Rules of thumb:
 
 ## When something does not show up
 
-Wait five minutes and reload. If it is still missing, check the date and the status in that row. Rows that were skipped are counted in the `X-Shows-Skipped` header of `/api/shows/`, which a developer can read. If the sheet cannot be reached at all, the site keeps working and shows only the past dates in the file.
+Wait five minutes and reload. If no sheet dates show at all, check that `SHOWS_SHEET_CSV_URL` is the link ending in `output=csv` (not the sheet's normal edit link) and that you redeployed after saving it. If it is still missing, check the date and the status in that row. Rows that were skipped are counted in the `X-Shows-Skipped` header of `/api/shows/`, which a developer can read. If the sheet cannot be reached at all, the site keeps working and shows only the past dates in the file.
 
 ## If you would rather not use a sheet
 

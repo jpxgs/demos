@@ -1,6 +1,7 @@
 /*
  * Every show: the past dates in data/shows.json plus the rows of the Google
- * Sheet named in data/site.json (showsSheetCsv). A sheet row with the same id
+ * Sheet whose published CSV link is in the host setting SHOWS_SHEET_CSV_URL
+ * (or, failing that, showsSheetCsv in data/site.json). A sheet row with the same id
  * as a file row replaces it. The host's cache keeps one copy for five minutes,
  * so a change in the sheet shows on the site within about five minutes.
  * If the sheet cannot be read, the file's shows are returned on their own.
@@ -25,7 +26,7 @@ module.exports = async function handler(req, res) {
     return res.end(JSON.stringify({ message: "Method not allowed." }));
   }
   let shows = fileShows;
-  const url = site && site.showsSheetCsv;
+  const url = String(process.env.SHOWS_SHEET_CSV_URL || (site && site.showsSheetCsv) || "").trim();
   if (url && sheet.sheetUrlOk(url)) {
     try {
       const response = await fetch(url, { headers: { Accept: "text/csv" }, redirect: "follow", signal: AbortSignal.timeout(8000) });

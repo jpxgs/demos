@@ -8,7 +8,7 @@ Nothing below was invented to fill a gap. Each item stays open until the team su
 - [ ] Approved headshots, with descriptions and photo credits. Files go in `assets/press/`.
 - [ ] Doug's review of the biography wording.
 - [ ] A public contact or booking address, if the footer should show one.
-- [ ] The published link of the Google Sheet of dates, if the team uses the sheet.
+- [ ] If the team uses the Google Sheet of dates: its published CSV link in the host setting `SHOWS_SHEET_CSV_URL`.
 - [ ] The host the team will use for the long term, and DNS access that does not disturb email.
 - [ ] Confirmation that the audience ids in `data/site.json` are the list they want.
 
