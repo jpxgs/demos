@@ -50,6 +50,7 @@ test("recovered pages carry no working forms", () => {
       const text = read(path.join("archive", page.file.replace(/^archive\//, "")));
       assert.doesNotMatch(text, /<form\b/i, page.file);
       assert.doesNotMatch(text, /list-manage\.com|constantcontact\.com\/d\.jsp|paypal\.com\/cgi-bin/i, page.file);
+      assert.doesNotMatch(text, /Squarespace\.FormBuilder|formOuterContainer|submitCustomForm/, page.file);
     }
   }
 });

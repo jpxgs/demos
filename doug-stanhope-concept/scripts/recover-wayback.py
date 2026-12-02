@@ -447,6 +447,10 @@ def inject(era, from_rel, text, page):
     text = re.sub(r"<base\b[^>]*>", "", text, flags=re.I)
     # Old signup, contact, PayPal and search forms still posted to live services. Keep none of them.
     text = re.sub(r"<form\b.*?</form\s*>", '<p class="site-archive-removed">[Form removed from this archived copy.]</p>', text, flags=re.I | re.S)
+    # Squarespace contact pages build their form from a script instead of a <form> tag.
+    text = re.sub(r"<script[^>]*>(?:(?!</script>).)*Squarespace\.FormBuilder.*?</script>", "", text, flags=re.S)
+    text = re.sub(r'<div id="formOuterContainer\d+">.*?submitCustomForm\(\);[^>]*/>\s*</div>\s*</div>', '<p class="site-archive-removed">[Form removed from this archived copy.]</p>', text, flags=re.S)
+    text = re.sub(r'<script[^>]*src="[^"]*form-builder\.js"[^>]*></script>\n?', "", text)
     return text
 
 
