@@ -14,7 +14,10 @@ npm test
 | `tests/site.test.js` | Dates, ticket links, sold out, canceled, postponed, missing tickets, timezones, and event data. Fixtures are not real shows. |
 | `tests/content.test.js` | Biography, albums, books, press, podcast episodes, and that unsafe HTML is escaped. |
 | `tests/quality.test.js` | The public address matches `data/site.json`, the form matches `signupMode`, fonts are woff2, the day and night colors are present, and the license text is present. |
-| `tests/subscribe.test.js` | The optional `api/subscribe.js` function. One test is skipped when no API key is set. That skip means no live request was made. |
+| `tests/subscribe.test.js` | `api/subscribe.js`, including the Turnstile check. One test is skipped when no API key is set. That skip means no live request was made. |
+| `tests/podcast-feed.test.js` | The live podcast endpoint and the RSS parser. |
+| `tests/sheet.test.js` | The Google Sheet reader and the shows endpoint. |
+| `tests/archive-pages.test.js` | The saved old-site pages, including that none of them has a form. |
 | `tests/archive-search.test.js` | The past-date search. |
 
 Browser checks:

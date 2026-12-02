@@ -140,3 +140,12 @@ test("published show file validates and does not contain placeholder events", ()
   const graph = shows.buildEventGraph(live, SITE, NOW);
   assert.equal(graph.length, 0);
 });
+
+test("past dates cover every year the official Past Gigs page lists", () => {
+  const shows = JSON.parse(require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "data", "shows.json"), "utf8"));
+  const years = new Set(shows.map((show) => show.date.slice(0, 4)));
+  for (const year of ["2011", "2012", "2013", "2014", "2015", "2016", "2017", "2018", "2019", "2020", "2021", "2022", "2023", "2025", "2026"]) {
+    assert.ok(years.has(year), year);
+  }
+  assert.equal(new Set(shows.map((show) => show.id)).size, shows.length);
+});

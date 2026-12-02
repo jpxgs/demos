@@ -1,20 +1,27 @@
 /*
- * Server-side Mailchimp signup.
+ * Server-side Mailchimp signup, protected by Cloudflare Turnstile.
  *
- * Required environment variables:
+ * Required environment variables (set in the host, never in the files):
  *   MAILCHIMP_API_KEY
  *   MAILCHIMP_SERVER_PREFIX
  *   MAILCHIMP_AUDIENCE_ID
+ *   TURNSTILE_SECRET_KEY
  * Optional:
  *   MAILCHIMP_REGION_MERGE_FIELD  (default REGION)
  *   MAILCHIMP_STATUS_IF_NEW       (pending or subscribed; default pending)
+ *
+ * Order of checks: hidden field, form fields, Turnstile, then Mailchimp.
+ * Signups stay off until all four required variables are set, so the list
+ * is never open without the bot check.
  */
 "use strict";
 
-const mailchimp = require("./mailchimp");
+const mailchimp = require("./_mailchimp");
+const turnstile = require("./_turnstile");
 
 function send(res, status, body) {
-  res.status(status).setHeader("Content-Type", "application/json; charset=utf-8");
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
   res.end(JSON.stringify(body));
 }
@@ -33,11 +40,11 @@ function readBody(req) {
 
 module.exports = async function handler(req, res) {
   const config = mailchimp.readConfig(process.env);
+  const secret = turnstile.readSecret(process.env);
+  const ready = config.configured && Boolean(secret);
 
   if (req.method === "GET") {
-    return send(res, 200, config.configured
-      ? { configured: true, provider: "mailchimp" }
-      : { configured: false });
+    return send(res, 200, ready ? { configured: true, provider: "mailchimp" } : { configured: false });
   }
 
   if (req.method !== "POST") {
@@ -45,13 +52,24 @@ module.exports = async function handler(req, res) {
     return send(res, 405, { message: "Method not allowed." });
   }
 
-  if (!config.configured) {
-    return send(res, 503, { message: "The mailing list is not configured yet." });
+  if (!ready) {
+    return send(res, 503, { message: "The mailing list is not open yet." });
   }
 
-  const submission = mailchimp.validateSubmission(readBody(req));
-  if (submission.honeypot) return send(res, 200, { ok: true });
+  const body = readBody(req);
+  const submission = mailchimp.validateSubmission(body);
+  if (submission.honeypot) return send(res, 200, { ok: true, message: "Check your email to confirm the signup." });
   if (submission.error) return send(res, 400, { message: submission.error });
+
+  try {
+    const human = await turnstile.verify(secret, body.token, turnstile.clientIp(req));
+    if (!human) {
+      return send(res, 403, { message: "The signup check did not pass. Please try again." });
+    }
+  } catch (error) {
+    console.error("Turnstile check failed", error && error.name);
+    return send(res, 502, { message: "The signup check is temporarily unavailable. Please try again." });
+  }
 
   try {
     const upstream = await fetch(mailchimp.memberUrl(config, submission.email), {

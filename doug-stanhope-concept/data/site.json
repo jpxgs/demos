@@ -1,10 +1,11 @@
 {
   "siteUrl": "https://demostanhope.vercel.app",
-  "signupMode": "live",
+  "signupMode": "preview",
+  "turnstileSiteKey": "",
+  "showsSheetCsv": "",
   "mailchimp": {
     "server": "us7",
     "userId": "99a44c5b158aed2fa397e1429",
-    "audienceId": "e2b49520e8",
-    "regionField": "REGION"
+    "audienceId": "e2b49520e8"
   }
 }

@@ -102,7 +102,6 @@
   }
 
   function renderPodcast(content, feed) {
-    const { escapeHtml } = showsApi();
     const podcast = content.podcast || {};
     const links = linkItems(podcast.links);
     const sourceEpisodes = feed && Array.isArray(feed.episodes) ? feed.episodes : podcast.episodes;
@@ -112,14 +111,10 @@
       text: episode.text,
       date: formatIsoDate(episode.date) || episode.date
     }));
-    const feedNote = feed && feed.episodeCount
-      ? `<p class="fine">The public RSS feed listed ${escapeHtml(String(feed.episodeCount))} episodes on ${escapeHtml(formatIsoDate(feed.retrieved) || feed.retrieved)}.</p>`
-      : "";
     return [
       paragraphs(podcast.summary),
       links ? `<ul class="group">${links}</ul>` : "",
       renderEmbed(podcast.embed),
-      feedNote,
       paragraphs(podcast.notes),
       "<h3>Recent episodes</h3>",
       renderEpisodes(episodes)

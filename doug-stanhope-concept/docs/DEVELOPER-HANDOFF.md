@@ -1,6 +1,6 @@
 # Developer handoff
 
-The site is a static page plus one Node function. There is no framework and no production build. Content is JSON. The browser renders it. The function talks to Mailchimp only when environment variables are present.
+The site is a static page plus three Node functions: `api/subscribe.js` (mailing list, behind Cloudflare Turnstile), `api/podcast.js` (live RSS episodes) and `api/shows.js` (file dates plus an optional Google Sheet). There is no framework and no production build. Content is JSON. The browser renders it. Each read endpoint has a file fallback, so the page still renders on a static host.
 
 ## Section order
 
@@ -9,7 +9,7 @@ The page is one document. The order is fixed in `index.html` and covered by `tes
 1. Header. The name and a compact section nav. It stays visible while scrolling so the long archive does not hide the rest of the page.
 2. Tour dates. This is the action most visitors need. With no confirmed shows, the section says none are announced and links to the list. It does not show sample dates.
 3. Podcast. Second, because it is the standing public work and was required to be prominent. Promotion is a short paragraph, text links, and the newest titles from the public RSS file.
-4. Mailing list. The form is always on the page and posts to Mailchimp's embedded endpoint using the public ids in `data/site.json`. `api/subscribe.js` is an optional Node upgrade and is not required for the form.
+4. Mailing list. The form posts JSON to `api/subscribe/` with a Turnstile token. The page no longer contains Mailchimp's embedded post address.
 5. About. Biography, then headshots. Photos exist only in this section.
 6. Work. Discography, books, and screen credits, as a ruled list.
 7. Press. Articles and interviews, then the source list.
@@ -38,7 +38,10 @@ doug-stanhope-concept/
   robots.txt
   sitemap.xml             the front page only
   api/subscribe.js        HTTP handler
-  api/mailchimp.js        validation, request building, response mapping
+  api/_mailchimp.js       validation, request building, response mapping
+  api/_turnstile.js       Turnstile token check
+  api/podcast.js          live RSS episodes
+  api/shows.js            file dates plus the Google Sheet
   data/shows.json         every show, past and future
   data/content.json       biography, catalogs, press, footer
   data/podcast.json       newest podcast episodes from the RSS feed
@@ -82,7 +85,7 @@ Old paths (`/tour/`, `/podcast/`, `/press/`, `/about/`, `/recordings/`, `/books/
 
 Upcoming versus past uses the zoned start instant when a time exists. A date-only show stays upcoming through 23:59:59 UTC on that calendar date. Future rows of every status stay in Tour dates. Past rows render in the archive, and a past `scheduled` row does not repeat the word Scheduled.
 
-The 112 rows in the file were parsed from the previous page's archive. They have no start times, street addresses, or ticket URLs. Country codes were filled from the region already written in that list (`CA` to `US`, Australian abbreviations to `AU`, Canadian provinces to `CA`). `Perth, WA` is `AU`. Other `WA` rows stay `US`. `Norway` and `Sweden` were already written as the region and are stored as the country. Do not treat those rows as newly researched dates.
+The file has 708 past rows. The 112 rows for 2022 to 2026 were parsed from the previous page's archive. The 596 rows for 2011 to 2021 were transcribed from the official Past Gigs page (dougstanhope.com/pastgigs) on 2 December 2026, one row per line on that page, kept in the page's own spelling. That page has no 2024 listings and nothing before 2011. Rows without a state on that page were given the obvious one (UK cities as `UK`, Australian cities their state). They have no start times, street addresses, or ticket URLs. Country codes were filled from the region already written in that list (`CA` to `US`, Australian abbreviations to `AU`, Canadian provinces to `CA`). `Perth, WA` is `AU`. Other `WA` rows stay `US`. `Norway` and `Sweden` were already written as the region and are stored as the country. Do not treat those rows as newly researched dates.
 
 ## Event data
 
@@ -96,11 +99,11 @@ The graph is one `script#event-jsonld`. It is removed when there is nothing to p
 
 ## Mailing list
 
-`api/subscribe.js` is the only server code.
+`api/subscribe.js` handles signups. `docs/MAILING-LIST.md` has the setup for the team.
 
 `GET /api/subscribe/` returns `{ "configured": false }` or `{ "configured": true, "provider": "mailchimp" }`. It never returns the key or the audience id.
 
-`POST` validates email, region, and `consent === true`. A non-empty `website` field returns `{ "ok": true }` and does not call Mailchimp. A valid signup is `PUT https://{server}.api.mailchimp.com/3.0/lists/{audience}/members/{md5}` with `status_if_new` and `merge_fields`. The URL is built only from the validated server prefix and audience id. The user does not choose the host.
+`POST` validates email, region, and `consent === true`. A non-empty `website` field returns a normal success message and does not call Mailchimp. Then the `token` is checked with `POST https://challenges.cloudflare.com/turnstile/v0/siteverify` (secret, token, first `x-forwarded-for` address). Anything but `success: true` with action `signup` is a 403 and Mailchimp is not called. The endpoint reports `configured: false` and refuses signups with 503 unless `TURNSTILE_SECRET_KEY` is set as well as the Mailchimp values. A valid signup is `PUT https://{server}.api.mailchimp.com/3.0/lists/{audience}/members/{md5}` with `status_if_new` and `merge_fields`. The URL is built only from the validated server prefix and audience id. The user does not choose the host.
 
 | Variable | Role |
 | --- | --- |
@@ -109,6 +112,7 @@ The graph is one `script#event-jsonld`. It is removed when there is nothing to p
 | `MAILCHIMP_AUDIENCE_ID` | audience id |
 | `MAILCHIMP_REGION_MERGE_FIELD` | merge tag, default `REGION` |
 | `MAILCHIMP_STATUS_IF_NEW` | `pending` (default) or `subscribed` |
+| `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile secret. The public site key is `turnstileSiteKey` in `data/site.json` |
 
 The public form identifiers, confirmed from the list's own hosted page, are server `us7`, user `99a44c5b158aed2fa397e1429`, audience `e2b49520e8`. That hosted page collects name, email, city, state, postal code, and country. It has no region field. The on-site region value will be rejected until a merge field with the configured tag exists.
 
@@ -116,11 +120,13 @@ The public form identifiers, confirmed from the list's own hosted page, are serv
 
 No live call was made. The unit test that would ping Mailchimp skips when the three required variables are absent. Do not describe the form as connected until a real internal signup has been checked.
 
-`vercel.json` sets `trailingSlash: true`, so the browser posts to `./api/subscribe/` with the slash. A slash-less POST can be redirected and lose the method.
+`vercel.json` sets `trailingSlash: true`, so the browser calls `./api/subscribe/`, `./api/podcast/` and `./api/shows/` with the slash. A slash-less POST can be redirected and lose the method. The CSP allows `https://challenges.cloudflare.com` in `script-src` and `frame-src` for Turnstile, and no longer allows `list-manage.com`.
+
+`api/podcast.js` returns the shape of `data/podcast.json` with `s-maxage=3600`. `api/shows.js` returns the file rows merged with the published sheet in `showsSheetCsv` (sheet wins on the same id), with `s-maxage=300`. Invalid sheet rows are dropped and counted in `X-Shows-Skipped`. If the sheet fails, the file rows are returned alone. `js/site.js` falls back to the data files when either endpoint is missing.
 
 ## Content and headshots
 
-`data/content.json` is escaped on the way into the page. `data/podcast.json` is the newest RSS sample. `node scripts/refresh-podcast.js` rewrites it from the public feed. There is no build step, so a refresh is a committed file, not a request on each page view. `data/sources.json` is the source list rendered at the end of Press. The page does not embed a player. Listening links and the recent episode list are the podcast section. To add one player, set `podcast.embed` in `data/content.json` to an object with `src` (an `https://omny.fm/...` address) and `title` (the accessible name). Any other host is ignored. The optional preview header already allows `frame-src https://omny.fm`. Do not add a second player. Headshot `src` must match `assets/press/{filename}` and must have alt text. External or path-traversal sources are dropped. `Person.image` is added only for a headshot that passes those rules.
+`data/content.json` is escaped on the way into the page. `data/podcast.json` is the fallback RSS sample. The page normally reads `api/podcast/`. `node scripts/refresh-podcast.js` rewrites the fallback from the public feed. The page no longer prints a dated episode count. `data/sources.json` is the source list rendered at the end of Press. The page does not embed a player. Listening links and the recent episode list are the podcast section. To add one player, set `podcast.embed` in `data/content.json` to an object with `src` (an `https://omny.fm/...` address) and `title` (the accessible name). Any other host is ignored. The optional preview header already allows `frame-src https://omny.fm`. Do not add a second player. Headshot `src` must match `assets/press/{filename}` and must have alt text. External or path-traversal sources are dropped. `Person.image` is added only for a headshot that passes those rules.
 
 `data/site.json` is the only place for the public origin and the public Mailchimp ids. `node scripts/apply-site-config.js` copies them into the page, sitemap, robots file, and old paths. `tests/quality.test.js` fails if those copies drift. The page script also reads `site.json` for Event and Person URLs.
 
@@ -159,14 +165,16 @@ The workflow `.github/workflows/doug-stanhope-checks.yml` runs the unit tests, i
 - `tests/content.test.js` covers podcast links, the Patreon URL, headshots, and escaping.
 - `tests/subscribe.test.js` covers validation, the PUT body, the region merge field, duplicates, honeypot, a bad key suffix, and the skipped live ping.
 - `tests/quality.test.js` covers canonicals, regions, old paths, secrets, and header presence.
-- `tests/browser/site.spec.js` covers render, order, keyboard tab order, axe, overflow, the Mailchimp form action, and screenshots.
+- `tests/browser/site.spec.js` covers render, order, keyboard tab order, axe, overflow, the form state, and screenshots.
+- `tests/podcast-feed.test.js` and `tests/sheet.test.js` cover the RSS parser, the sheet parser, merging, caching headers and failure fallbacks.
+- `tests/archive-pages.test.js` also fails if any archived page carries a form.
 
-Latest local run before this handoff: 32 unit tests passed, 1 skipped (no Mailchimp credentials, no live request), 12 browser tests passed. Re-run them rather than trusting this paragraph after further edits.
+Latest local run before this handoff: 45 unit tests passed, 1 skipped (no Mailchimp credentials, no live request), 12 browser tests passed. Re-run them rather than trusting this paragraph after further edits.
 
 ## Known limitations
 
 - No upcoming show can be marked complete, or verified in Google's rich results, until a real date is supplied with a time, timezone, venue, city, country, and preferably a street address and ticket URL.
-- The mailing list form posts to Mailchimp from the browser. A live signup was not completed. The audience still needs a `REGION` text field or Mailchimp will reject the post. `api/subscribe.js` and `vercel.json` are optional. `vercel.json` only matters on a Vercel-style preview host.
+- A live signup was not completed. Signups need the Mailchimp API key, the Turnstile keys and the `REGION` text field. Until then the endpoint answers 503 and the demo runs in `preview`.
 - Headshots and a public booking contact were not available. The Herald essay is linked at its working article URL.
 - All Things Comedy returned a bot challenge to a scripted fetch. The address is the one already used by the show's public listings. Apple, Spotify, Patreon, Omny, and the RSS feed were fetched directly. Patreon ` /dougstanhope` returns 404 and is not used.
 - Recovered old-site pages, their capture dates, and the downloads that failed are listed in `docs/OLD-SITE.md`. The copy is not the whole historical site.

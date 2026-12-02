@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const mailchimp = require("../api/mailchimp.js");
+const mailchimp = require("../api/_mailchimp.js");
 
 const root = path.join(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
@@ -33,51 +33,50 @@ test("canonical host is consistent across the public files", () => {
   assert.equal(sitemap.match(/<loc>/g).length, 1);
 });
 
-test("the public form posts to the Mailchimp address in site.json", () => {
+test("the form sends to the protected endpoint, not straight to Mailchimp", () => {
   const site = JSON.parse(read("data/site.json"));
   const embed = require("../js/mailchimp-form.js");
   const html = read("index.html");
-  const action = embed.postAction(site.mailchimp).replace(/&/g, "&amp;");
   assert.match(html, /name="EMAIL"/);
   assert.match(html, /name="REGION"/);
-  assert.match(html, new RegExp(`name="${embed.botField(site.mailchimp)}"`));
+  assert.match(html, /name="website"/);
+  assert.match(html, /<div id="signup-check"/);
+  assert.match(html, /<form id="mailing-list-form"[^>]* action="#list"/);
+  assert.doesNotMatch(html, /<form[^>]*list-manage\.com/);
+  assert.doesNotMatch(html, /name="b_[a-zA-Z0-9_]+"/);
+  assert.equal(embed.ENDPOINT, "api/subscribe/");
   assert.ok(["live", "preview", "off"].includes(site.signupMode), site.signupMode);
+  if (site.signupMode === "live") assert.ok(embed.siteKey(site), "live signup needs turnstileSiteKey");
   if (site.signupMode === "off") {
     assert.match(html, /<form id="mailing-list-form"[^>]* hidden>/);
     assert.doesNotMatch(html, /<p id="signup-off"[^>]* hidden>/);
-    assert.match(html, /action="#list"/);
   } else {
     assert.doesNotMatch(html, /<form id="mailing-list-form"[^>]* hidden>/);
     assert.match(html, /<p id="signup-off"[^>]* hidden>/);
   }
-  if (site.signupMode === "live") {
-    assert.match(html, new RegExp(`action="${action.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
-  } else if (site.signupMode === "preview") {
-    assert.match(html, /action="#list"/);
-    assert.doesNotMatch(html, /<form id="mailing-list-form"[^>]*list-manage\.com/);
-  }
+  assert.ok(html.includes(embed.hostedPage(site.mailchimp).replace(/&/g, "&amp;")), "no-script link to the hosted form");
   for (const region of mailchimp.REGIONS) {
     assert.ok(html.includes(`value="${region}"`), region);
   }
 });
 
-test("a missing region field is explained without posting in preview mode", () => {
+test("signup messages and modes", () => {
   const embed = require("../js/mailchimp-form.js");
   assert.equal(embed.signupMode({ signupMode: "live" }), "live");
   assert.equal(embed.signupMode({ signupMode: "preview" }), "preview");
   assert.equal(embed.signupMode({ signupMode: "off" }), "off");
   assert.equal(embed.signupMode({}), "live");
+  assert.equal(embed.siteKey({ turnstileSiteKey: "0x4AAAAAAAexample" }), "0x4AAAAAAAexample");
+  assert.equal(embed.siteKey({ turnstileSiteKey: "<script>" }), "");
   assert.equal(
-    embed.visitorMessage({ result: "error", msg: "0 - Please enter a value for REGION" }),
+    embed.visitorMessage(502, { message: "The mailing list rejected the region field. It may need to be created in Mailchimp." }),
     embed.REGION_REJECTION
   );
-  assert.equal(
-    embed.visitorMessage({ result: "error", msg: "The merge field was not found." }),
-    embed.REGION_REJECTION
-  );
-  assert.match(
-    embed.visitorMessage({ result: "error", msg: "Too many attempts. Please try again." }),
-    /Too many attempts/
+  assert.equal(embed.visitorMessage(200, { ok: true, message: "Check your email to confirm the signup." }), "Check your email to confirm the signup.");
+  assert.match(embed.visitorMessage(403, { message: "The signup check did not pass. Please try again." }), /check did not pass/);
+  assert.deepEqual(
+    embed.requestBody({ email: " a@b.co ", region: "Asia", consent: true, website: "" }, "tok"),
+    { email: "a@b.co", region: "Asia", consent: true, website: "", token: "tok" }
   );
   assert.equal(
     embed.MODE_STATUS.preview,
@@ -173,4 +172,7 @@ test("section order and security headers are present", () => {
   const csp = vercel.headers[0].headers.find((header) => header.key === "Content-Security-Policy").value;
   assert.match(csp, /frame-src https:\/\/omny\.fm/);
   assert.match(csp, /connect-src 'self'/);
+  assert.match(csp, /script-src [^;]*https:\/\/challenges\.cloudflare\.com/);
+  assert.match(csp, /frame-src [^;]*https:\/\/challenges\.cloudflare\.com/);
+  assert.doesNotMatch(csp, /list-manage/);
 });

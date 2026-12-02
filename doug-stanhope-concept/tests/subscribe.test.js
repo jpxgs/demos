@@ -3,14 +3,15 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const handler = require("../api/subscribe.js");
-const mailchimp = require("../api/mailchimp.js");
+const mailchimp = require("../api/_mailchimp.js");
 
 const ENV_KEYS = [
   "MAILCHIMP_API_KEY",
   "MAILCHIMP_SERVER_PREFIX",
   "MAILCHIMP_AUDIENCE_ID",
   "MAILCHIMP_REGION_MERGE_FIELD",
-  "MAILCHIMP_STATUS_IF_NEW"
+  "MAILCHIMP_STATUS_IF_NEW",
+  "TURNSTILE_SECRET_KEY"
 ];
 
 function saveEnv() {
@@ -33,6 +34,22 @@ function useTestConfig() {
   process.env.MAILCHIMP_API_KEY = "test-key-us7";
   process.env.MAILCHIMP_SERVER_PREFIX = "us7";
   process.env.MAILCHIMP_AUDIENCE_ID = "e2b49520e8";
+  process.env.TURNSTILE_SECRET_KEY = "test-turnstile-secret";
+}
+
+// Answers the Turnstile check, then hands Mailchimp calls to the test's own fake.
+function routedFetch(mailchimpFake, turnstileResult = { success: true, action: "signup" }) {
+  const calls = { turnstile: [], mailchimp: 0 };
+  const fake = async (url, options) => {
+    if (String(url).startsWith("https://challenges.cloudflare.com/")) {
+      calls.turnstile.push(options);
+      return { ok: true, status: 200, json: async () => turnstileResult };
+    }
+    calls.mailchimp += 1;
+    return mailchimpFake(url, options);
+  };
+  fake.calls = calls;
+  return fake;
 }
 
 function responseRecorder() {
@@ -51,7 +68,8 @@ const validBody = {
   email: " Fan@Example.com ",
   region: "North America",
   consent: true,
-  website: ""
+  website: "",
+  token: "turnstile-token"
 };
 
 test("GET reports Mailchimp as unconfigured and does not leak secrets", async () => {
@@ -66,7 +84,7 @@ test("GET reports Mailchimp as unconfigured and does not leak secrets", async ()
   restoreEnv(saved);
 });
 
-test("GET reports the provider when the three Mailchimp variables are set", async () => {
+test("GET reports the provider when Mailchimp and Turnstile are set", async () => {
   const saved = saveEnv();
   useTestConfig();
   const res = responseRecorder();
@@ -103,10 +121,10 @@ test("POST upserts a member and maps region onto the configured merge field", as
   process.env.MAILCHIMP_REGION_MERGE_FIELD = "region";
   const originalFetch = globalThis.fetch;
   let received;
-  globalThis.fetch = async (url, options) => {
+  globalThis.fetch = routedFetch(async (url, options) => {
     received = { url, options };
     return { ok: true, status: 200, json: async () => ({ status: "pending" }) };
-  };
+  });
   try {
     const res = responseRecorder();
     await handler({ method: "POST", body: validBody }, res);
@@ -132,7 +150,7 @@ test("an existing subscribed address is treated as success without a second subs
   const saved = saveEnv();
   useTestConfig();
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ status: "subscribed" }) });
+  globalThis.fetch = routedFetch(async () => ({ ok: true, status: 200, json: async () => ({ status: "subscribed" }) }));
   try {
     const res = responseRecorder();
     await handler({ method: "POST", body: validBody }, res);
@@ -148,7 +166,7 @@ test("a removed address is not reported as a new signup", async () => {
   const saved = saveEnv();
   useTestConfig();
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ status: "unsubscribed" }) });
+  globalThis.fetch = routedFetch(async () => ({ ok: true, status: 200, json: async () => ({ status: "unsubscribed" }) }));
   try {
     const res = responseRecorder();
     await handler({ method: "POST", body: validBody }, res);
@@ -163,11 +181,11 @@ test("a Mailchimp merge-field rejection stays generic", async () => {
   const saved = saveEnv();
   useTestConfig();
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => ({
+  globalThis.fetch = routedFetch(async () => ({
     ok: false,
     status: 400,
     json: async () => ({ title: "Invalid Resource", detail: "The merge field REGION was not found. fan@example.com" })
-  });
+  }));
   try {
     const res = responseRecorder();
     await handler({ method: "POST", body: validBody }, res);
@@ -205,6 +223,49 @@ test("a mismatched key suffix is not treated as configured", async () => {
   await handler({ method: "POST", body: validBody }, res);
   assert.equal(res.statusCode, 503);
   restoreEnv(saved);
+});
+
+test("signups stay closed when Mailchimp is set but Turnstile is not", async () => {
+  const saved = saveEnv();
+  useTestConfig();
+  delete process.env.TURNSTILE_SECRET_KEY;
+  const res = responseRecorder();
+  await handler({ method: "POST", body: validBody }, res);
+  assert.equal(res.statusCode, 503);
+  const get = responseRecorder();
+  await handler({ method: "GET" }, get);
+  assert.deepEqual(get.json(), { configured: false });
+  restoreEnv(saved);
+});
+
+test("a failed or missing Turnstile check never reaches Mailchimp", async () => {
+  const saved = saveEnv();
+  useTestConfig();
+  const originalFetch = globalThis.fetch;
+  try {
+    for (const [body, result] of [
+      [validBody, { success: false }],
+      [validBody, { success: true, action: "login" }],
+      [{ ...validBody, token: "" }, { success: true, action: "signup" }]
+    ]) {
+      const fake = routedFetch(async () => { throw new Error("Mailchimp must not be called"); }, result);
+      globalThis.fetch = fake;
+      const res = responseRecorder();
+      await handler({ method: "POST", body, headers: { "x-forwarded-for": "203.0.113.9, 10.0.0.1" } }, res);
+      assert.equal(res.statusCode, 403, JSON.stringify(result));
+      assert.equal(fake.calls.mailchimp, 0);
+    }
+    const fake = routedFetch(async () => ({ ok: true, status: 200, json: async () => ({ status: "pending" }) }));
+    globalThis.fetch = fake;
+    await handler({ method: "POST", body: validBody, headers: { "x-forwarded-for": "203.0.113.9, 10.0.0.1" } }, responseRecorder());
+    const sent = new URLSearchParams(fake.calls.turnstile[0].body);
+    assert.equal(sent.get("secret"), "test-turnstile-secret");
+    assert.equal(sent.get("response"), "turnstile-token");
+    assert.equal(sent.get("remoteip"), "203.0.113.9");
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreEnv(saved);
+  }
 });
 
 test("POST returns 503 when Mailchimp is not configured", async () => {

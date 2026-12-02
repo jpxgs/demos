@@ -6,7 +6,7 @@ This is a draft for the agency to send. It was not sent.
 
 The site is at https://demostanhope.vercel.app/
 
-It is one plain page: tour dates, the podcast, the mailing list, a short biography, press, and an archive of past dates. No sample shows were added. The mailing-list form is on, including the region field. It posts from the browser. It does not need an API key. Headshots are not on the page. Recovered pages from the old site are linked from the archive section.
+It is one plain page: tour dates, the podcast, the mailing list, a short biography, press, and an archive of past dates. No sample shows were added. The mailing-list form is on the page, including the region field. Signups go through a Cloudflare Turnstile bot check and then the Mailchimp API, and open once those keys are set. Headshots are not on the page. Recovered pages from the old site are linked from the archive section.
 
 Please send the following so the remaining pieces can be turned on without guessing.
 

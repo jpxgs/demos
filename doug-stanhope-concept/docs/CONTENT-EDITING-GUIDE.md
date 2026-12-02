@@ -8,12 +8,12 @@ Paths below start at the site folder, the folder that contains `index.html`. In 
 
 | Task | Where |
 | --- | --- |
-| Add, change, or cancel a show | `data/shows.json` |
+| Add, change, or cancel a show | The Google Sheet, once set up (`docs/EDITING-DATES-IN-A-SHEET.md`), or `data/shows.json` |
 | Change a ticket link | `data/shows.json`, field `ticketUrl` |
 | Biography | `data/content.json`, field `bio` |
 | Albums, books, and screen credits | `data/content.json`, fields `discography`, `books`, and `appearances` |
 | Source list | `data/sources.json` |
-| Recent podcast episodes | `data/podcast.json`, refreshed with the command below |
+| Recent podcast episodes | Nothing to edit. They come from the RSS feed. |
 | Headshots | an image in `assets/press/`, plus an entry in `data/content.json` `headshots` |
 | Podcast links, player, episode notes | `data/content.json`, field `podcast` |
 | Press links | `data/content.json`, field `press` |
@@ -132,15 +132,13 @@ In `data/content.json`, under `podcast`:
 
 Do not add a second player. The listening links are the main promotion.
 
-Recent episode titles come from the public RSS feed, not from this section. From this folder, run:
+Recent episode titles come from the public RSS feed, not from this section. On Vercel, `api/podcast.js` reads the feed for the page, and the host keeps a copy for an hour. A new episode appears within about an hour with nothing to edit.
+
+`data/podcast.json` is the fallback, used on a host that does not run `api/` files or when the feed is down. To refresh it, run this from the folder and publish the file:
 
 ```bash
 node scripts/refresh-podcast.js
 ```
-
-That rewrites `data/podcast.json`. Read the new titles, then publish the file. The site does not fetch the feed on each visit.
-
-Without Node, open `data/podcast.json` and edit the `episodes` list by hand. Each item needs `title`, `date` as `YYYY-MM-DD`, and `url` starting with `https://`. Set `retrieved` to today's date and `episodeCount` to the number the feed shows, if you know it. Copy one existing object and change the three fields. Keep the commas valid.
 
 ## Press and other links
 
@@ -168,13 +166,11 @@ The public address lives in `data/site.json` as `siteUrl`, with `https://` and n
 
 ## How signups work
 
-The form is on the page for every visitor. It posts email and region to Mailchimp's own form address. No server is required. The address is built from `data/site.json` under `mailchimp` (`server`, `userId`, `audienceId`, `regionField`). After changing those, run `node scripts/apply-site-config.js`.
+The form sends email and region to `api/subscribe.js`, which checks Cloudflare Turnstile and then adds the person to Mailchimp with an API key. Setup is in `docs/MAILING-LIST.md`.
 
-The region choices are North America, UK and Ireland, Europe, Australia and New Zealand, Asia, and Other. The select is named `REGION`. A checkbox records consent and is not sent as a list field. An extra hidden field is left empty so automated signups are dropped.
+The region choices are North America, UK and Ireland, Europe, Australia and New Zealand, Asia, and Other. The select is named `REGION`. A checkbox records consent and is not sent as a list field. An extra hidden field is left empty so automated signups are dropped, and the Turnstile check stops bots that skip the page.
 
 The audience must contain a text field tagged `REGION`. If it does not, Mailchimp rejects the signup. The page says so. This build has not completed a live signup, because that would add a person to the list.
-
-`api/subscribe.js` is an optional later upgrade for a host that runs Node functions. It uses the empty names in `.env.example`. The public form does not need it.
 
 ## Preview and publish
 

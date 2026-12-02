@@ -42,3 +42,14 @@ test("recovered pages keep one banner, the capture, and the theme control", () =
   const missed = manifest.eras[1].failures.map((item) => item.url);
   assert.ok(missed.some((url) => url.includes("journal")));
 });
+
+test("recovered pages carry no working forms", () => {
+  const manifest = JSON.parse(read("archive/manifest.json"));
+  for (const era of manifest.eras) {
+    for (const page of era.pages) {
+      const text = read(path.join("archive", page.file.replace(/^archive\//, "")));
+      assert.doesNotMatch(text, /<form\b/i, page.file);
+      assert.doesNotMatch(text, /list-manage\.com|constantcontact\.com\/d\.jsp|paypal\.com\/cgi-bin/i, page.file);
+    }
+  }
+});

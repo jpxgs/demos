@@ -25,7 +25,14 @@
   };
 
   if (dates && showsApi) {
-    fetch("./data/shows.json", { headers: { Accept: "application/json" }, cache: "no-cache" })
+    // Past dates plus the Google Sheet, through api/shows.js. Falls back to the file on a static host.
+    fetch("./api/shows/", { headers: { Accept: "application/json" } })
+      .then((response) => {
+        const type = response.headers.get("Content-Type") || "";
+        if (!response.ok || !type.includes("json")) throw new Error("No live list");
+        return response;
+      })
+      .catch(() => fetch("./data/shows.json", { headers: { Accept: "application/json" }, cache: "no-cache" }))
       .then((response) => {
         if (!response.ok) throw new Error("Show data request failed");
         return response.json();
@@ -57,10 +64,19 @@
       });
   }
 
+  // Live episode list from api/podcast.js. Falls back to the committed file on a static host or if the feed is down.
+  const podcastFeed = () => fetch("./api/podcast/", { headers: { Accept: "application/json" } })
+    .then((response) => {
+      const type = response.headers.get("Content-Type") || "";
+      if (!response.ok || !type.includes("json")) throw new Error("No live feed");
+      return response;
+    })
+    .catch(() => fetch("./data/podcast.json", { headers: { Accept: "application/json" }, cache: "no-cache" }));
+
   if (contentApi) {
     Promise.all([
       fetch("./data/content.json", { headers: { Accept: "application/json" }, cache: "no-cache" }),
-      fetch("./data/podcast.json", { headers: { Accept: "application/json" }, cache: "no-cache" }),
+      podcastFeed(),
       fetch("./data/sources.json", { headers: { Accept: "application/json" }, cache: "no-cache" }),
       fetch("./data/site.json", { headers: { Accept: "application/json" }, cache: "no-cache" })
     ])

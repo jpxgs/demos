@@ -58,9 +58,9 @@
     </section>
     <section id="list">
       <h2>No. 03 — Mailing list</h2>
-      <p>Tour announcements and news by email. A region is required. The form sends the signup directly to the mailing list. That list needs a text field tagged REGION, or the signup is rejected.</p>
+      <p>Tour announcements and news by email. A region is required. You get one email to confirm the signup.</p>
       <p id="signup-off" hidden>The mailing list form is turned off on this copy.</p>
-      <form id="mailing-list-form" class="signup" method="post" action="https://us7.list-manage.com/subscribe/post?u=99a44c5b158aed2fa397e1429&amp;id=e2b49520e8">
+      <form id="mailing-list-form" class="signup" method="post" action="#list">
         <label for="signup-email">Email address</label>
         <input id="signup-email" name="EMAIL" type="email" autocomplete="email" required>
         <label for="signup-region">Region</label>
@@ -78,8 +78,9 @@
           Send me email updates about shows and news. I can unsubscribe later.
         </label>
         <p class="hp" aria-hidden="true">
-          <label>Leave this field empty <input name="b_99a44c5b158aed2fa397e1429_e2b49520e8" type="text" tabindex="-1" autocomplete="off" value=""></label>
+          <label>Leave this field empty <input name="website" type="text" tabindex="-1" autocomplete="off" value=""></label>
         </p>
+        <div id="signup-check" class="signup-check"></div>
         <button type="submit">Sign up</button>
         <p id="signup-status" role="status" aria-live="polite"></p>
       </form>

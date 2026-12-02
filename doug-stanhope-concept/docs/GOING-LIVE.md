@@ -7,7 +7,7 @@ The site is a folder of files. Any host that can publish HTML can serve it. The 
 1. Unzip the package.
 2. Set the address and the form switch in `data/site.json`. See below.
 3. Run `node scripts/apply-site-config.js`, or do the manual edits in the next section.
-4. Upload the folder so `index.html` is the front page. Include `fonts/`, `js/`, `data/`, `style.css`, `sitemap.xml`, and `robots.txt`. You can upload `api/` as well. A static host will not run it.
+4. Upload the folder so `index.html` is the front page. Include `fonts/`, `js/`, `data/`, `api/`, `style.css`, `sitemap.xml`, and `robots.txt`. The mailing-list form, the live podcast list and the Google Sheet of dates need a host that runs the `api/` functions, such as Vercel. On a plain static host the page still works, with the podcast and dates from the files, but nobody can sign up.
 5. Turn on HTTPS at the host. Most hosts issue a free certificate after the domain points at them. Wait until the certificate is active before you announce the site. Visitors should see a lock, and the address should start with `https://`.
 6. Open the public address on a computer and on a phone.
 
@@ -43,7 +43,7 @@ That writes the address into:
 - `robots.txt`
 - the short pages in `tour/`, `podcast/`, `about/`, `press/`, `recordings/`, `books/`, `journal/`, and `store/`
 
-It also rewrites the Mailchimp form address from the `mailchimp` block in the same file. `live` points the form at Mailchimp. `preview` and `off` point it at `#list`, so a browser without JavaScript cannot post. `off` also hides the form.
+It also writes the Mailchimp hosted-page link (shown only without JavaScript) from the `mailchimp` block, and hides the form when `signupMode` is `off`. The form itself always sends to `api/subscribe/`. See `docs/MAILING-LIST.md`.
 
 ## If you cannot run Node
 
@@ -53,8 +53,7 @@ Edit these by hand. Replace only the address. Keep the `https://` and the single
 2. `sitemap.xml`. The `<loc>` line should be `https://www.example.com/`.
 3. `robots.txt`. The Sitemap line should be `Sitemap: https://www.example.com/sitemap.xml`.
 4. In each short page listed above, the `rel="canonical"` link should be `https://www.example.com/#dates` (or `#podcast`, `#bio`, `#press`, `#footer` for the store page). Leave the `../#...` links as they are. Those are not the public address.
-5. Leave the Mailchimp `action` on the form unless the audience ids changed. Those ids are in `data/site.json` under `mailchimp`.
-6. For `live`, the form `action` is the Mailchimp address and the form is visible. For `preview`, the form is visible and its `action` is `#list`. For `off`, add the word `hidden` to the `<form id="mailing-list-form" ...>` tag, remove `hidden` from `<p id="signup-off"`, and set the form `action` to `#list`. Set the same `signupMode` in `data/site.json`.
+5. The form `action` stays `#list` in every mode. For `off`, add the word `hidden` to the `<form id="mailing-list-form" ...>` tag and remove `hidden` from `<p id="signup-off"`. Set the same `signupMode` in `data/site.json`.
 
 ## Point the domain, and do not break email
 
@@ -88,4 +87,4 @@ None of these is required.
 
 **Vercel.** Optional preview-style host. `vercel.json` only matters there. It tidies URLs and adds a few response headers. Delete it if you are not using Vercel. To roll back on Vercel, open the previous production deployment and use Instant Rollback. Do not delete old deployments if you may need them.
 
-The mailing-list form talks to Mailchimp from the browser on every one of these hosts. You do not need `api/` for that.
+Only Vercel, of these, runs the `api/` functions as they are. The mailing-list form needs them. On the others the page works, but signups do not.

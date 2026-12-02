@@ -63,11 +63,7 @@ test("homepage structure, dates, podcast, and metadata", async ({ page }, testIn
     await expect(page.locator("#mailing-list-form")).toBeVisible();
     await expect(page.locator("#signup-off")).toBeHidden();
   }
-  if (site.signupMode === "live") {
-    await expect(page.locator("#mailing-list-form")).toHaveAttribute("action", /list-manage\.com\/subscribe\/post/);
-  } else {
-    await expect(page.locator("#mailing-list-form")).toHaveAttribute("action", "#list");
-  }
+  await expect(page.locator("#mailing-list-form")).toHaveAttribute("action", "#list");
   await expect(page.locator("#footer")).toContainText("Contact and booking");
   await expect(page.locator("#footer")).toContainText("Instagram");
   const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -136,7 +132,8 @@ test("preview mode shows the form and does not post", async ({ page }) => {
   }));
   const posted = [];
   page.on("request", (request) => {
-    if (request.url().includes("list-manage.com")) posted.push(request.url());
+    const url = request.url();
+    if (url.includes("list-manage.com") || url.includes("/api/subscribe") || url.includes("challenges.cloudflare.com")) posted.push(url);
   });
   await openHome(page);
   await expect(page.locator("#mailing-list-form")).toBeVisible();

@@ -14,8 +14,10 @@ data/content.json          biography, catalogs, press, footer
 data/podcast.json          newest podcast episodes from the public RSS feed
 data/sources.json          where each public fact came from
 fonts/                     IBM Plex, SIL Open Font License
-api/subscribe.js           mailing-list endpoint
-api/mailchimp.js
+api/subscribe.js           mailing-list endpoint, behind Cloudflare Turnstile
+api/podcast.js             live podcast episodes
+api/shows.js               past dates plus the Google Sheet of dates
+api/_*.js                  helpers, not endpoints
 js/shows.js                dates, tickets, Event data
 js/content.js              editorial rendering
 js/site.js                 loads the data files
@@ -29,7 +31,7 @@ docs/REQUIREMENTS-CHECKLIST.md
 docs/CLIENT-REQUEST.md
 ```
 
-`data/shows.json` has past dates only. Upcoming dates are empty on purpose. Do not add a show that was not confirmed.
+`data/shows.json` has past dates only (2011 to 2026). Upcoming dates go in the Google Sheet, or in this file. Do not add a show that was not confirmed.
 
 ## Checks
 
@@ -46,7 +48,7 @@ npm run test:browser
 python3 -m http.server 8000
 ```
 
-Open `http://127.0.0.1:8000/`. This preview does not run `api/subscribe.js`, so the mailing-list form stays on its fallback link.
+Open `http://127.0.0.1:8000/`. This preview does not run the `api/` functions, so dates and podcast come from the data files and the form cannot sign anyone up.
 
 ## Hosting
 

@@ -16,7 +16,7 @@ Ordinary updates are edits to two files:
 
 | Change | File |
 | --- | --- |
-| Shows, ticket links, cancellations | `doug-stanhope-concept/data/shows.json` |
+| Shows, ticket links, cancellations | The Google Sheet (`docs/EDITING-DATES-IN-A-SHEET.md`), or `doug-stanhope-concept/data/shows.json` |
 | Biography, headshots, podcast links, press, footer links | `doug-stanhope-concept/data/content.json` |
 
 Publishing those edits requires write access to the source repository. The hosting project publishes the main branch on its own. A change on any other branch gets a preview address first.
@@ -26,7 +26,7 @@ The repository and the hosting project are still in the agency accounts. Until t
 ## What is deliberately not finished
 
 - No upcoming shows are listed. None were confirmed, and none were invented. The dates section says no dates are announced and points to the mailing list.
-- The on-site mailing-list form is on, including a required region. It posts from the browser. No API key is stored, and none is required for that form. Until the list has a text field tagged `REGION`, Mailchimp rejects the signup and the page says so.
+- The mailing-list form is on the page in preview mode. It sends signups through `api/subscribe.js`, which checks Cloudflare Turnstile before Mailchimp. It opens once the Mailchimp API key, the Turnstile keys and the `REGION` field are in place. See `docs/MAILING-LIST.md`.
 - No headshot is published. The biography has a place for approved photos. Nothing is shown until a file is added.
 - Contact and booking details are not published. The footer says they have not been supplied.
 - Copies of the old site that could be saved are in `archive/`. The pages, capture dates, and anything that failed are listed in `docs/OLD-SITE.md`. The archive section links to them.

@@ -24,14 +24,17 @@ Everything the site needs is in this folder. Paths start at the folder that cont
 | `fonts/` | IBM Plex font files and `OFL.txt`, the license. |
 | `archive/` | Saved copies of the old site. Dates and gaps are in `docs/OLD-SITE.md`. |
 | `scripts/apply-site-config.js` | Copies `data/site.json` into the page, sitemap, and robots file. |
-| `scripts/refresh-podcast.js` | Rewrites `data/podcast.json` from the RSS feed. |
+| `scripts/refresh-podcast.js` | Rewrites the fallback `data/podcast.json` from the RSS feed. |
 | `sitemap.xml` | Tells search engines the front page address. |
 | `robots.txt` | Points at the sitemap. |
 | `tour/`, `podcast/`, `about/`, `press/`, `recordings/`, `books/`, `journal/`, `store/` | One-line pages that send old addresses back to the front page. Do not put articles in them. |
-| `api/subscribe.js` | Optional. A Node function that signs people up with a secret key. Not used by the normal form. |
-| `api/mailchimp.js` | Helper for that optional function. |
-| `.env.example` | Empty names for the optional function. No key is filled in. |
-| `vercel.json` | Optional. Only used if someone publishes on Vercel. The site works if this file is deleted. |
+| `api/subscribe.js` | The mailing-list endpoint. Checks Turnstile, then adds the person to Mailchimp. |
+| `api/podcast.js` | The live list of newest podcast episodes, cached for an hour. |
+| `api/shows.js` | Past dates from the file plus the Google Sheet of dates, cached for five minutes. |
+| `api/_mailchimp.js`, `api/_turnstile.js`, `api/_podcast-feed.js`, `api/_sheet.js` | Helpers. The underscore keeps them from being endpoints. |
+| `.env.example` | Names of the host settings the mailing list needs. No key is filled in. |
+| `docs/templates/tour-dates-sheet.csv` | Starting sheet for tour dates. |
+| `vercel.json` | Security headers and tidy URLs on Vercel. |
 | `package.json` | How to run the tests. The live site does not need it. |
 | `docs/` | The rest of these instructions. |
 | `tests/` | The checks. Not shown to visitors. |

@@ -445,6 +445,8 @@ def inject(era, from_rel, text, page):
     else:
         text = banner + text
     text = re.sub(r"<base\b[^>]*>", "", text, flags=re.I)
+    # Old signup, contact, PayPal and search forms still posted to live services. Keep none of them.
+    text = re.sub(r"<form\b.*?</form\s*>", '<p class="site-archive-removed">[Form removed from this archived copy.]</p>', text, flags=re.I | re.S)
     return text
 
 

@@ -11,11 +11,9 @@ const form = require("../js/mailchimp-form.js");
 const root = path.join(__dirname, "..");
 const site = JSON.parse(fs.readFileSync(path.join(root, "data", "site.json"), "utf8"));
 const origin = String(site.siteUrl || "").replace(/\/+$/, "");
-const action = form.postAction(site.mailchimp);
 const page = form.hostedPage(site.mailchimp);
-const bot = form.botField(site.mailchimp);
 
-if (!origin.startsWith("https://") || !action || !page || !bot) {
+if (!origin.startsWith("https://") || !page) {
   console.error("data/site.json needs an https siteUrl and a complete mailchimp block.");
   process.exit(1);
 }
@@ -42,17 +40,11 @@ html = html.replace(
   /href="https:\/\/[^"]*list-manage\.com\/subscribe\?[^"]*"/,
   `href="${page.replace(/&/g, "&amp;")}"`
 );
-html = html.replace(/name="b_[a-zA-Z0-9_]+"/, `name="${bot}"`);
 const mode = site.signupMode;
 if (mode !== "live" && mode !== "preview" && mode !== "off") {
   console.error("data/site.json signupMode must be live, preview, or off.");
   process.exit(1);
 }
-const formAction = mode === "live" ? action.replace(/&/g, "&amp;") : "#list";
-html = html.replace(
-  /(<form id="mailing-list-form"\b[^>]*?)\saction="[^"]*"/,
-  `$1 action="${formAction}"`
-);
 html = html.replace(/<form id="mailing-list-form"([^>]*)>/, (match, attrs) => {
   const cleaned = attrs.replace(/\s+hidden\b/g, "");
   return `<form id="mailing-list-form"${cleaned}${mode === "off" ? " hidden" : ""}>`;
