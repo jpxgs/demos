@@ -40,7 +40,9 @@ test("the podcast endpoint is cached for an hour and reports feed failures", asy
     await handler({ method: "GET" }, res);
     assert.equal(res.statusCode, 200);
     assert.match(res.headers["cache-control"], /s-maxage=3600/);
-    assert.equal(JSON.parse(res.body).episodes.length, 8);
+    const payload = JSON.parse(res.body);
+    assert.equal(payload.episodes.length, 8);
+    assert.equal(Object.hasOwn(payload, "source"), false);
 
     global.fetch = async () => ({ ok: false, status: 500, text: async () => "" });
     res = fakeRes();

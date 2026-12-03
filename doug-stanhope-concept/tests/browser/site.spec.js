@@ -47,6 +47,10 @@ test("homepage structure, dates, podcast, and metadata", async ({ page }, testIn
   expect(profile["@graph"].some((item) => item["@type"] === "Event")).toBe(false);
   await expect(page.getByRole("link", { name: "Patreon" })).toHaveAttribute("href", "https://www.patreon.com/stanhopepodcast");
   await expect(page.getByRole("link", { name: /Doug's Mailbag/ })).toBeVisible();
+  for (const name of ["All Things Comedy", "Apple Podcasts", "Spotify", "Patreon"]) {
+    await expect(page.locator("#podcast").getByRole("link", { name, exact: true })).toBeVisible();
+  }
+  await expect(page.locator('a[href*="rss.libsyn.com"], a[href$="/5490435.xml"]')).toHaveCount(0);
   await expect(page.locator("#work")).toContainText("Discount Meat");
   const bodyFont = await page.locator("body").evaluate((node) => getComputedStyle(node).fontFamily);
   const labelFont = await page.locator("#dates h2").evaluate((node) => getComputedStyle(node).fontFamily);

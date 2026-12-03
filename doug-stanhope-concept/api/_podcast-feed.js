@@ -38,7 +38,6 @@ function parseFeed(xml, today) {
   });
   const channel = text.slice(0, firstItem);
   return {
-    source: FEED_URL,
     retrieved: (today || new Date()).toISOString().slice(0, 10),
     title: tag(channel, "title") || "The Doug Stanhope Podcast",
     description: tag(channel, "description"),

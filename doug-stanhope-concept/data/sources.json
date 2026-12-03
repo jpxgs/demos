@@ -14,13 +14,6 @@
     "note": "Birth date 25 March 1967. The biography uses the year, which the Wikipedia article also gives."
   },
   {
-    "id": "rss",
-    "title": "The Doug Stanhope Podcast RSS",
-    "href": "https://rss.libsyn.com/shows/623910/destinations/5490435.xml",
-    "retrieved": "2026-11-12",
-    "note": "Channel description, episode count, and the eight newest titles, dates, and links in data/podcast.json."
-  },
-  {
     "id": "apple",
     "title": "Apple Podcasts listing",
     "href": "https://podcasts.apple.com/us/podcast/the-doug-stanhope-podcast/id610821246",
