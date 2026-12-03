@@ -4,7 +4,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const mailchimp = require("../api/_mailchimp.js");
 
 const root = path.join(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
@@ -37,8 +36,10 @@ test("the form sends to the protected endpoint, not straight to Mailchimp", () =
   const site = JSON.parse(read("data/site.json"));
   const embed = require("../js/mailchimp-form.js");
   const html = read("index.html");
-  assert.match(html, /name="EMAIL"/);
-  assert.match(html, /name="REGION"/);
+  for (const name of ["email", "firstName", "lastName", "city", "state", "postalCode", "country"]) {
+    assert.ok(html.includes('name="' + name + '"'), name);
+  }
+  assert.doesNotMatch(html, /name="REGION"|signup-region/i);
   assert.match(html, /name="website"/);
   assert.match(html, /<div id="signup-check"/);
   assert.match(html, /<form id="mailing-list-form"[^>]* action="#list"/);
@@ -54,9 +55,6 @@ test("the form sends to the protected endpoint, not straight to Mailchimp", () =
     assert.match(html, /<p id="signup-off"[^>]* hidden>/);
   }
   assert.ok(html.includes(embed.hostedPage(site.mailchimp).replace(/&/g, "&amp;")), "no-script link to the hosted form");
-  for (const region of mailchimp.REGIONS) {
-    assert.ok(html.includes(`value="${region}"`), region);
-  }
 });
 
 test("signup messages and modes", () => {
@@ -67,15 +65,11 @@ test("signup messages and modes", () => {
   assert.equal(embed.signupMode({}), "live");
   assert.equal(embed.siteKey({ turnstileSiteKey: "0x4AAAAAAAexample" }), "0x4AAAAAAAexample");
   assert.equal(embed.siteKey({ turnstileSiteKey: "<script>" }), "");
-  assert.equal(
-    embed.visitorMessage(502, { message: "The mailing list rejected the region field. It may need to be created in Mailchimp." }),
-    embed.REGION_REJECTION
-  );
   assert.equal(embed.visitorMessage(200, { ok: true, message: "Check your email to confirm the signup." }), "Check your email to confirm the signup.");
   assert.match(embed.visitorMessage(403, { message: "The signup check did not pass. Please try again." }), /check did not pass/);
   assert.deepEqual(
-    embed.requestBody({ email: " a@b.co ", region: "Asia", consent: true, website: "" }, "tok"),
-    { email: "a@b.co", region: "Asia", consent: true, website: "", token: "tok" }
+    embed.requestBody({ email: " a@b.co ", city: " Toronto ", state: "ON", postalCode: "M5V 1A1", country: "Canada", consent: true, website: "" }, "tok"),
+    { email: "a@b.co", firstName: "", lastName: "", city: "Toronto", state: "ON", postalCode: "M5V 1A1", country: "Canada", consent: true, website: "", token: "tok" }
   );
   assert.equal(
     embed.MODE_STATUS.preview,
@@ -144,7 +138,7 @@ test("the theme script is inline, early, and allowed by the content security pol
 test("section order and security headers are present", () => {
   const html = read("index.html");
   const ids = [...html.matchAll(/<section id="([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(ids, ["dates", "podcast", "list", "bio", "work", "press", "archive"]);
+  assert.deepEqual(ids, ["list", "dates", "podcast", "bio", "work", "press", "archive"]);
   for (const file of [
     "fonts/ibm-plex-sans-400.woff2",
     "fonts/ibm-plex-sans-600.woff2",

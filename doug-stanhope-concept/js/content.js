@@ -112,21 +112,23 @@
       date: formatIsoDate(episode.date) || episode.date
     }));
     return [
-      paragraphs(podcast.summary),
       links ? `<ul class="group">${links}</ul>` : "",
       renderEmbed(podcast.embed),
-      paragraphs(podcast.notes),
-      "<h3>Recent episodes</h3>",
-      renderEpisodes(episodes)
+      `<div class="episodes" role="group" aria-label="Recent episodes">${renderEpisodes(episodes)}</div>`
     ].join("");
   }
 
   function renderBio(content) {
-    return [
-      paragraphs(content.bio),
-      "<h3>Headshots</h3>",
-      renderHeadshots(content.headshots)
-    ].join("");
+    const { escapeHtml } = showsApi();
+    const quotes = (Array.isArray(content.bioQuotes) ? content.bioQuotes : [])
+      .filter((quote) => quote && quote.text && quote.source)
+      .map((quote) => `<figure class="bio-quote"><blockquote><p>${escapeHtml(quote.text)}</p></blockquote><figcaption>${escapeHtml(quote.source)}</figcaption></figure>`)
+      .join("");
+    const headshots = Array.isArray(content.headshots) && content.headshots.some(
+      (shot) => shot && shot.alt && safeImage(shot.src)
+    );
+    return paragraphs(content.bio) + quotes +
+      (headshots ? "<h3>Headshots</h3>" + renderHeadshots(content.headshots) : "");
   }
 
   function renderWork(content) {

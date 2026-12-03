@@ -111,8 +111,13 @@
       }
       const fields = new FormData(form);
       const body = helper.requestBody({
-        email: fields.get("EMAIL"),
-        region: fields.get("REGION"),
+        email: fields.get("email"),
+        firstName: fields.get("firstName"),
+        lastName: fields.get("lastName"),
+        city: fields.get("city"),
+        state: fields.get("state"),
+        postalCode: fields.get("postalCode"),
+        country: fields.get("country"),
         consent: form.querySelector("#signup-consent").checked,
         website: fields.get("website")
       }, value);

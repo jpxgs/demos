@@ -166,11 +166,9 @@ The public address lives in `data/site.json` as `siteUrl`, with `https://` and n
 
 ## How signups work
 
-The form sends email and region to `api/subscribe.js`, which checks Cloudflare Turnstile and then adds the person to Mailchimp with an API key. Setup is in `docs/MAILING-LIST.md`.
+The form sends email, optional first and last names, city, state/province, postal code, and country. The server checks Cloudflare Turnstile before sending details to the existing Mailchimp audience. Set up keys and verify an internal signup using [MAILING-LIST.md](MAILING-LIST.md).
 
-The region choices are North America, UK and Ireland, Europe, Australia and New Zealand, Asia, and Other. The select is named `REGION`. A checkbox records consent and is not sent as a list field. An extra hidden field is left empty so automated signups are dropped, and the Turnstile check stops bots that skip the page.
-
-The audience must contain a text field tagged `REGION`. If it does not, Mailchimp rejects the signup. The page says so. This build has not completed a live signup, because that would add a person to the list.
+The biography and attributed quotations are editable in `data/content.json` (`bio` and `bioQuotes`). The podcast heading is in `index.html`; listening links remain in `data/content.json` and episodes continue to refresh from the feed.
 
 ## Preview and publish
 
@@ -200,6 +198,6 @@ Rolling back files does not remove a person who already joined the mailing list.
 
 - Creating or rotating the mailing-list environment variables, if the editor does not have the hosting project.
 - Connecting or changing the custom domain.
-- Adding a region choice, changing validation, or changing the event data rules.
+- Changing the signup fields, changing validation, or changing the event data rules.
 - Layout, navigation, and the scripts.
 - A production deployment that fails.

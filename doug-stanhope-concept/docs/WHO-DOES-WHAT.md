@@ -15,7 +15,7 @@
 
 - Point the domain without touching mail records, if nobody on the team has done DNS before.
 - Decide whether to move nameservers. That can break email if mail records are not copied.
-- Change the region choices. They have to match in `index.html` and `api/_mailchimp.js`.
+- Change signup fields or country choices. Recheck the audience’s field IDs, then update the form and the server validation together.
 - Put the Mailchimp and Turnstile keys in the host's settings and switch `signupMode` to `live` (`docs/MAILING-LIST.md`).
 - Change layout, type, or the scripts.
 - A publish that fails, or a page that loads with no style after the files are in the right place.

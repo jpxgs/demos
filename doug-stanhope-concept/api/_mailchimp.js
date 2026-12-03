@@ -1,20 +1,25 @@
 /*
  * Mailchimp Marketing API helpers. The API key never leaves the server.
- * Members are upserted with PUT so a second signup updates the region
+ * Members are upserted with PUT so a second signup updates the supplied fields
  * instead of failing as a duplicate.
  */
 "use strict";
 
 const crypto = require("crypto");
 
-const REGIONS = [
-  "North America",
-  "UK and Ireland",
-  "Europe",
-  "Australia and New Zealand",
-  "Asia",
-  "Other"
-];
+const COUNTRY_VALUES = new Set(require("../data/signup-countries.json"));
+
+/* Numeric IDs are from the existing audience's hosted signup (MERGE1 etc.).
+ * The API uses editable tags, so resolve the current tags by ID, never guess them.
+ */
+const FIELD_MAP = Object.freeze({
+  firstName: { id: 2, max: 100, label: "First name", required: false },
+  lastName: { id: 1, max: 100, label: "Last name", required: false },
+  city: { id: 5, max: 100, label: "City", required: true },
+  state: { id: 6, max: 100, label: "State or province", required: true },
+  postalCode: { id: 3, max: 40, label: "ZIP or postal code", required: true },
+  country: { id: 4, max: 100, label: "Country", required: true }
+});
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -27,24 +32,20 @@ function readConfig(env, defaults) {
   const server = String(source.MAILCHIMP_SERVER_PREFIX || keySuffix).trim().toLowerCase();
   // The audience id is public and already in data/site.json; the variable overrides it.
   const audienceId = String(source.MAILCHIMP_AUDIENCE_ID || fallback.audienceId || "").trim();
-  const regionField = String(source.MAILCHIMP_REGION_MERGE_FIELD || "REGION").trim().toUpperCase();
   const statusIfNew = String(source.MAILCHIMP_STATUS_IF_NEW || "pending").trim().toLowerCase();
   const serverOk = /^[a-z0-9]{2,10}$/.test(server);
   const audienceOk = /^[A-Za-z0-9]+$/.test(audienceId);
-  const fieldOk = /^[A-Z0-9_]{1,10}$/.test(regionField);
   const statusOk = statusIfNew === "pending" || statusIfNew === "subscribed";
   const suffixOk = Boolean(apiKey) && keySuffix === server;
-  const configured = Boolean(apiKey && serverOk && audienceOk && fieldOk && statusOk && suffixOk);
+  const configured = Boolean(apiKey && serverOk && audienceOk && statusOk && suffixOk);
   return {
     apiKey,
     server,
     audienceId,
-    regionField,
     statusIfNew,
     configured,
     serverOk,
     audienceOk,
-    fieldOk,
     statusOk,
     suffixOk
   };
@@ -63,25 +64,60 @@ function authorization(config) {
   return "Basic " + Buffer.from("anystring:" + config.apiKey).toString("base64");
 }
 
-function memberBody(config, email, region) {
+function mergeFieldsUrl(config) {
+  return "https://" + config.server + ".api.mailchimp.com/3.0/lists/" +
+    config.audienceId + "/merge-fields?count=100&fields=merge_fields.merge_id,merge_fields.tag,merge_fields.type,merge_fields.options";
+}
+
+function resolveMergeFields(payload, values) {
+  const definitions = Array.isArray(payload && payload.merge_fields) ? payload.merge_fields : [];
+  const entries = [];
+  const tags = new Set();
+  for (const [key, spec] of Object.entries(FIELD_MAP)) {
+    const matches = definitions.filter((field) => field && field.merge_id === spec.id);
+    const field = matches[0];
+    const allowedTypes = key === "country" ? ["text", "dropdown", "radio"] :
+      key === "postalCode" ? ["text", "zip"] : ["text"];
+    if (matches.length !== 1 || typeof field.tag !== "string" ||
+        !/^[A-Z0-9_]{1,10}$/i.test(field.tag) || tags.has(field.tag.toUpperCase()) ||
+        !allowedTypes.includes(field.type)) {
+      throw new Error("Mailchimp audience fields do not match the hosted form");
+    }
+    tags.add(field.tag.toUpperCase());
+    const value = values[key];
+    if (key === "country" && field.type !== "text" &&
+        !(Array.isArray(field.options && field.options.choices) && field.options.choices.includes(value))) {
+      throw new Error("Mailchimp audience no longer accepts this country option");
+    }
+    if (value) entries.push([field.tag, value]);
+  }
+  return Object.fromEntries(entries);
+}
+
+function memberBody(config, email, mergeFields) {
   return {
     email_address: email,
     status_if_new: config.statusIfNew,
-    merge_fields: {
-      [config.regionField]: region
-    }
+    merge_fields: mergeFields
   };
 }
 
 function validateSubmission(body) {
   const source = body && typeof body === "object" ? body : {};
   if (String(source.website || "").trim()) return { honeypot: true };
-  const email = String(source.email || "").trim().toLowerCase();
-  const region = String(source.region || "");
+  const email = typeof source.email === "string" ? source.email.trim().toLowerCase() : "";
   if (!EMAIL.test(email) || email.length > 254) return { error: "Enter a valid email address." };
-  if (!REGIONS.includes(region)) return { error: "Choose a region." };
+  const values = {};
+  for (const [key, spec] of Object.entries(FIELD_MAP)) {
+    if (source[key] != null && typeof source[key] !== "string") return { error: "Check the signup fields and try again." };
+    const value = (source[key] || "").trim();
+    if (spec.required && !value) return { error: "Enter your " + spec.label.toLowerCase() + "." };
+    if (value.length > spec.max) return { error: spec.label + " is too long." };
+    values[key] = value;
+  }
+  if (!COUNTRY_VALUES.has(values.country)) return { error: "Choose a country from the list." };
   if (source.consent !== true) return { error: "Consent is required to subscribe." };
-  return { email, region };
+  return { email, values };
 }
 
 function interpret(status, payload) {
@@ -105,7 +141,7 @@ function interpret(status, payload) {
   if (status === 400 && /merge field|invalid resource/i.test(detail)) {
     return {
       status: 502,
-      body: { message: "The mailing list rejected the region field. It may need to be created in Mailchimp." }
+      body: { message: "The mailing list could not accept those details. Please try again later." }
     };
   }
   if (status === 401 || status === 403) {
@@ -115,7 +151,9 @@ function interpret(status, payload) {
 }
 
 module.exports = {
-  REGIONS,
+  FIELD_MAP,
+  mergeFieldsUrl,
+  resolveMergeFields,
   readConfig,
   subscriberHash,
   memberUrl,

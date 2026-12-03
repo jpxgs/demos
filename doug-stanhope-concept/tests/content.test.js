@@ -20,8 +20,13 @@ test("podcast, bio, work, press, and footer render from the data files", () => {
   assert.doesNotMatch(rendered.podcast, /episodes on/);
   assert.doesNotMatch(rendered.podcast, /659/);
   assert.doesNotMatch(rendered.podcast, /omny\.fm/);
-  assert.match(rendered.bio, /Worcester, Massachusetts/);
-  assert.match(rendered.bio, /Approved headshots have not been added yet/);
+  assert.match(rendered.bio, /veteran of over 25 years/);
+  assert.equal((rendered.bio.match(/<blockquote>/g) || []).length, 14);
+  assert.match(rendered.bio, /right there on the stage/);
+  assert.match(rendered.bio, /Glasgow Evening Times<[/]figcaption><[/]figure>/);
+  assert.match(rendered.bio, /The Scotsman, Edinburgh<[/]figcaption>/);
+  assert.doesNotMatch(rendered.podcast, /hosts discussions|newest items in the public RSS feed/);
+  assert.doesNotMatch(rendered.bio, /Approved headshots have not been added yet/);
   assert.doesNotMatch(rendered.bio, /<img/);
   assert.match(rendered.work, /Discount Meat/);
   assert.match(rendered.work, /Grand Central Publishing/);

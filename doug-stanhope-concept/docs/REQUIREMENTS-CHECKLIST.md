@@ -1,5 +1,12 @@
 # Requirements checklist
 
+## December 3 revision
+
+The mailing-list box is above Tour dates, without a List entry in navigation. The protected form now uses the existing Mailchimp name and location fields so city-based segments keep working. The About section uses the supplied short biography and attributed press quotes. The podcast keeps its listening links and recent episodes, but no longer shows the introductory description or RSS note.
+
+The older checks below describe earlier builds. The former mailing-list region requirement was superseded by this revision; do not create a new field. The actual Mailchimp signup still requires a credentialed internal test (see [MAILING-LIST.md](MAILING-LIST.md)).
+
+
 Status words mean what they say. A feature that is built but waiting on data is not marked complete.
 
 Production was opened at `https://demostanhope.vercel.app/` after commit `58c888dab109ca8e102e51596ca659d0e1522539` was deployed. Chromium at 1280×800 and 390×844 showed the section order, the empty date state, the podcast links and recent episodes, the hidden signup form with the off notice, the work catalogs, and the warm paper background. Computed type was IBM Plex Sans and IBM Plex Mono. The header had no border. There were no console errors and no failed same-origin requests. Canonical was `https://demostanhope.vercel.app/`.

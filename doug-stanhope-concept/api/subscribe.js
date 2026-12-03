@@ -8,11 +8,10 @@
  * Optional:
  *   MAILCHIMP_SERVER_PREFIX       (default: the end of the API key, such as us7)
  *   MAILCHIMP_AUDIENCE_ID         (default: mailchimp.audienceId in data/site.json)
- *   MAILCHIMP_REGION_MERGE_FIELD  (default REGION)
  *   MAILCHIMP_STATUS_IF_NEW       (pending or subscribed; default pending)
  *
  * Order of checks: hidden field, form fields, Turnstile, then Mailchimp.
- * Signups stay off until all four required variables are set, so the list
+ * Signups stay off until all three required variables are set, so the list
  * is never open without the bot check.
  */
 "use strict";
@@ -76,14 +75,24 @@ module.exports = async function handler(req, res) {
   }
 
   try {
+    const authorization = mailchimp.authorization(config);
+    const schema = await fetch(mailchimp.mergeFieldsUrl(config), {
+      headers: { Authorization: authorization, Accept: "application/json" },
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!schema.ok) {
+      console.error("Mailchimp audience schema request failed", schema.status);
+      return send(res, 502, { message: "The mailing list is temporarily unavailable." });
+    }
+    const mergeFields = mailchimp.resolveMergeFields(await schema.json(), submission.values);
     const upstream = await fetch(mailchimp.memberUrl(config, submission.email), {
       method: "PUT",
       headers: {
-        Authorization: mailchimp.authorization(config),
+        Authorization: authorization,
         "Content-Type": "application/json",
         Accept: "application/json"
       },
-      body: JSON.stringify(mailchimp.memberBody(config, submission.email, submission.region)),
+      body: JSON.stringify(mailchimp.memberBody(config, submission.email, mergeFields)),
       signal: AbortSignal.timeout(10000)
     });
     let payload = {};

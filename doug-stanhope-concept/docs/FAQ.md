@@ -1,8 +1,8 @@
 # FAQ
 
-## The form says the region field was rejected
+## The mailing list could not accept the signup
 
-The audience does not have a text field tagged `REGION`, or the tag is spelled differently. Follow `docs/MAILING-LIST.md`. The words sent by the page must match the field.
+Make sure the site is using Doug's existing audience. See [MAILING-LIST.md](MAILING-LIST.md) for the existing field IDs and an internal signup check. No new field is needed.
 
 ## The form says the address is already subscribed
 

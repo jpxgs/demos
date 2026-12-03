@@ -1,24 +1,75 @@
 {
   "bio": [
-    "Doug Stanhope is an American stand-up comedian, author, actor, and podcast host. His stand-up material is made of vulgar, confrontational observations about everyday life.",
-    "He was born in Worcester, Massachusetts, in 1967. He began stand-up in 1990, at an open-mic night in a Las Vegas bar, and in 1995 won the San Francisco International Comedy Competition. In August 2002 he received the Strathmore Press Award for his week at the Edinburgh Festival Fringe.",
-    "He lives in Bisbee, Arizona. On 16 February 2013 he started The Doug Stanhope Podcast, recorded from home there. The public feed describes it as conversations with people he meets on the road and at home in Bisbee.",
-    "His books are Fun with Pedophiles: The Best of Baiting (Shake The Baby Press, 2006), Digging Up Mother: A Love Story and This Is Not Fame (Grand Central Publishing, 2016 and 2017), and No Encore for the Donkey (2020)."
+    "Doug Stanhope is a veteran of over 25 years of stand-up comedy, a stalwart of the hard drinking, chain-smoking, literally dying breed. With a litany of dubious television credits, Doug has successfully dodged mainstream fame using his uncompromising brand of stand-up to build a cult-like following around the world. He's won numerous accolades including being voted the best show of the entire Edinburgh Festival by the British press on his 2002 UK debut and has recorded over a dozen comedy specials.",
+    "Stanhope tours extensively in North America and overseas, described by the New York Times as \"an acidic blend of prickly hostility, elaborately articulated self-loathing and righteous anger\" and who Ricky Gervais says \"might be the most important stand-up working today.\" Stanhope continues to be an armchair revolutionary for the excluded, ignored, forgotten and wasted of society, rallying them with what The Guardian calls \"comedy with brains and guts and a heart\".",
+    "Doug resides in the US border town of Bisbee, Arizona with pets who have people names, in an absurd relationship with his galpal Bingo."
+  ],
+  "bioQuotes": [
+    {
+      "text": "Let me tell you something, friends. Doug Stanhope is one funny sumbitch. He's also one of the most twisted individuals I've ever met, but that's part of his charm. He's one of those comics that doesn't make shit up. He lives a mad, mad life and what he remembers he reports back to us. He's been known to bare his soul, and other things, right there on the stage. If you're easily offended, stay home this week. Watch Matlock or something. But if you like your comedy rough, raw, and rowdy, there's no one better than Doug Stanhope. Have I made myself clear?",
+      "source": "Austin Chronicle"
+    },
+    {
+      "text": "He blazed with the honesty, outrage and lucidity that made his name... Much of what's wrong with the world melts away in Stanhope's flame... comedy with brains and guts and a heart\", \"the charm, don't-give-a-damn swagger and aggressive intelligence that make for important, exciting comedy.",
+      "source": "The Guardian, London"
+    },
+    {
+      "text": "There's a kind of Olympic torch of extreme American comedy, which passed from Lenny Bruce, through Richard Pryor and Sam Kinison... to the late Bill Hicks. Stanhope is the latest, and equally brilliant, bearer.",
+      "source": "Independent on Sunday"
+    },
+    {
+      "text": "Stanhope's stage show is a momentous thing to behold. Don't expect typical Bush-bashing or paper-thin material - he takes no prisoners in his ruthless baiting of everything that gets under his skin.",
+      "source": "Glasgow Evening Times"
+    },
+    {
+      "text": "On his way to self-immolation, Stanhope works through an hour of brilliant material which slaughters just about every sacred cow on the farm.",
+      "source": "The Scotsman, Edinburgh"
+    },
+    {
+      "text": "Stanhope breaks down the walls of decency. He uses profanity, but nothing he says is meant to shock. Everything he says is designed to make the audience laugh. Stanhope has worked his way to become one of the best comics around.",
+      "source": "The Reno Gazette Journal"
+    },
+    {
+      "text": "Ask anyone whose opinion matters, and they'll tell you Doug Stanhope is one of the top ten stand-ups in the world today. Stanhope's confrontational stance comes from the rough, blistered underbelly of America's trailer parks; he's a feral, aggressive man full fuelled by primal urges to drink, fight and screw ­ and the corrosive material has all the venomous aggression you might expect from that background. But what underlines it, and makes it so untouchably good, is the passion and conviction with which he holds his intelligent beliefs, informed by sensibilities that might seem alien to such a no-nonsense, pig-headed persona.",
+      "source": "Chortle UK"
+    },
+    {
+      "text": "Watching Stanhope is half entertainment and half survival. It's that perfect mix of substance and chaos that made punk rock fun in the seventies. There's a very real chance a fight will break out or all hell will break loose and the tension is intoxicating.",
+      "source": "ClevelandYucks.com"
+    },
+    {
+      "text": "If there's such a thing as being too honest in comedy, Doug Stanhope may come close. Known for brutal honesty, railing against the \"system\" and caring very little about what his audience thinks, Stanhope has elevated himself to become one of today's most talked-about artists.",
+      "source": "TimeOut, Chicago"
+    },
+    {
+      "text": "Doug Stanhope is a gritty comic that mixes atrociously profane gutter humor with acerbic social commentary that would likely get him killed if he weren't so damned funny. If there any one thing about Stanhope that's telling of his talent, it's that his material bears repeated listening. Unlike so many of his contemporaries and influences, you can listen to the same Stanhope CD over and over and always get something new out of it.",
+      "source": "Deadtide.com"
+    },
+    {
+      "text": "Stanhope possesses a range of stunningly effective stand-up skills and a talent for subtle verbal phrasing. More importantly, he speaks out not only about sex and drugs and so-called perversions, but also about social and political hypocrisy. And his rants command attention because he clearly means every single thing he says.",
+      "source": "TimeOut, London"
+    },
+    {
+      "text": "Some of the sharpest and most biting cultural commentary you'll see in a comedy club.",
+      "source": "St Louis Post-Dispatch"
+    },
+    {
+      "text": "See him very soon, because he describes his own intake of drink and drugs as staggering. \"Jesus died for your sins,\" he reminds us. \"I'm doing it for your mere entertainment.\" Well, he isn't Jesus. But at his peak only a literal miracle could produce better, more challenging comedy.",
+      "source": "EdinburghGuide.com"
+    },
+    {
+      "text": "Sharp, off color, and howlingly funny",
+      "source": "The San Francisco Chronicle"
+    }
   ],
   "headshots": [],
   "podcast": {
-    "summary": [
-      "The Doug Stanhope Podcast. Comedian Doug Stanhope hosts discussions with individuals he meets on the road and at home in Bisbee, AZ."
-    ],
-    "links": [
+     "links": [
       { "label": "All Things Comedy", "href": "https://allthingscomedy.com/podcast/doug-stanhope" },
       { "label": "Apple Podcasts", "href": "https://podcasts.apple.com/us/podcast/the-doug-stanhope-podcast/id610821246" },
       { "label": "Spotify", "href": "https://open.spotify.com/show/7LKSoVj2FBt6YTqHfaCX2p" },
       { "label": "Patreon", "href": "https://www.patreon.com/stanhopepodcast" },
       { "label": "RSS", "href": "https://rss.libsyn.com/shows/623910/destinations/5490435.xml" }
-    ],
-    "notes": [
-      "Recent episodes are the newest items in the public RSS feed."
     ]
   },
   "discography": [

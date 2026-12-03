@@ -9,7 +9,6 @@ const ENV_KEYS = [
   "MAILCHIMP_API_KEY",
   "MAILCHIMP_SERVER_PREFIX",
   "MAILCHIMP_AUDIENCE_ID",
-  "MAILCHIMP_REGION_MERGE_FIELD",
   "MAILCHIMP_STATUS_IF_NEW",
   "TURNSTILE_SECRET_KEY",
   "TURNSTILE_SITE_KEY"
@@ -40,12 +39,26 @@ function useTestConfig() {
 }
 
 // Answers the Turnstile check, then hands Mailchimp calls to the test's own fake.
-function routedFetch(mailchimpFake, turnstileResult = { success: true, action: "signup" }) {
-  const calls = { turnstile: [], mailchimp: 0 };
+const schema = {
+  merge_fields: [
+    { merge_id: 1, tag: "LAST", type: "text" },
+    { merge_id: 2, tag: "FIRST", type: "text" },
+    { merge_id: 3, tag: "POST", type: "text" },
+    { merge_id: 4, tag: "NATION", type: "dropdown", options: { choices: ["Canada"] } },
+    { merge_id: 5, tag: "CITY_SEND", type: "text" },
+    { merge_id: 6, tag: "PROVINCE", type: "text" }
+  ]
+};
+function routedFetch(mailchimpFake, turnstileResult = { success: true, action: "signup" }, schemaResponse = schema) {
+  const calls = { turnstile: [], schema: 0, mailchimp: 0 };
   const fake = async (url, options) => {
     if (String(url).startsWith("https://challenges.cloudflare.com/")) {
       calls.turnstile.push(options);
       return { ok: true, status: 200, json: async () => turnstileResult };
+    }
+    if (String(url).includes("/merge-fields?")) {
+      calls.schema += 1;
+      return { ok: true, status: 200, json: async () => schemaResponse };
     }
     calls.mailchimp += 1;
     return mailchimpFake(url, options);
@@ -68,7 +81,12 @@ function responseRecorder() {
 
 const validBody = {
   email: " Fan@Example.com ",
-  region: "North America",
+  firstName: " Élodie ",
+  lastName: "Fan",
+  city: " Montréal ",
+  state: "QC",
+  postalCode: "H2X 1Y4",
+  country: "Canada",
   consent: true,
   website: "",
   token: "turnstile-token"
@@ -96,16 +114,21 @@ test("GET reports the provider when Mailchimp and Turnstile are set", async () =
   restoreEnv(saved);
 });
 
-test("POST rejects a bad email, an unknown region, and missing consent", async () => {
+test("POST rejects invalid fields and missing consent", async () => {
   const saved = saveEnv();
   useTestConfig();
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => { throw new Error("fetch should not be called"); };
   try {
     for (const body of [
-      { email: "not-an-email", region: "Europe", consent: true },
-      { email: "fan@example.com", region: "Atlantis", consent: true },
-      { email: "fan@example.com", region: "Europe", consent: false }
+      { ...validBody, email: "not-an-email" },
+      { ...validBody, city: "  " },
+      { ...validBody, state: "" },
+      { ...validBody, postalCode: "" },
+      { ...validBody, country: "Atlantis" },
+      { ...validBody, city: { value: "Chicago" } },
+      { ...validBody, firstName: "a".repeat(101) },
+      { ...validBody, consent: false }
     ]) {
       const res = responseRecorder();
       await handler({ method: "POST", body }, res);
@@ -117,10 +140,9 @@ test("POST rejects a bad email, an unknown region, and missing consent", async (
   }
 });
 
-test("POST upserts a member and maps region onto the configured merge field", async () => {
+test("POST upserts a member and resolves all six existing merge tags by their verified IDs", async () => {
   const saved = saveEnv();
   useTestConfig();
-  process.env.MAILCHIMP_REGION_MERGE_FIELD = "region";
   const originalFetch = globalThis.fetch;
   let received;
   globalThis.fetch = routedFetch(async (url, options) => {
@@ -139,7 +161,7 @@ test("POST upserts a member and maps region onto the configured merge field", as
     assert.deepEqual(JSON.parse(received.options.body), {
       email_address: email,
       status_if_new: "pending",
-      merge_fields: { REGION: "North America" }
+      merge_fields: { FIRST: "Élodie", LAST: "Fan", CITY_SEND: "Montréal", PROVINCE: "QC", POST: "H2X 1Y4", NATION: "Canada" }
     });
     assert.doesNotMatch(res.body, /test-key/);
   } finally {
@@ -186,13 +208,13 @@ test("a Mailchimp merge-field rejection stays generic", async () => {
   globalThis.fetch = routedFetch(async () => ({
     ok: false,
     status: 400,
-    json: async () => ({ title: "Invalid Resource", detail: "The merge field REGION was not found. fan@example.com" })
+    json: async () => ({ title: "Invalid Resource", detail: "The merge field CITY_SEND was not found. fan@example.com" })
   }));
   try {
     const res = responseRecorder();
     await handler({ method: "POST", body: validBody }, res);
     assert.equal(res.statusCode, 502);
-    assert.match(res.json().message, /region field/i);
+    assert.match(res.json().message, /could not accept/i);
     assert.doesNotMatch(res.body, /fan@example.com/);
   } finally {
     globalThis.fetch = originalFetch;
@@ -270,6 +292,7 @@ test("a failed or missing Turnstile check never reaches Mailchimp", async () => 
       const res = responseRecorder();
       await handler({ method: "POST", body, headers: { "x-forwarded-for": "203.0.113.9, 10.0.0.1" } }, res);
       assert.equal(res.statusCode, 403, JSON.stringify(result));
+      assert.equal(fake.calls.schema, 0);
       assert.equal(fake.calls.mailchimp, 0);
     }
     const fake = routedFetch(async () => ({ ok: true, status: 200, json: async () => ({ status: "pending" }) }));
@@ -295,13 +318,51 @@ test("POST returns 503 when Mailchimp is not configured", async () => {
 });
 
 test("live Mailchimp is contacted only when credentials are already present", async (t) => {
-  const config = mailchimp.readConfig(process.env);
+  const config = mailchimp.readConfig(process.env, require("../data/site.json").mailchimp);
   if (!config.configured) {
-    t.skip("MAILCHIMP_API_KEY, MAILCHIMP_SERVER_PREFIX, and MAILCHIMP_AUDIENCE_ID are not set. No live Mailchimp request was made.");
+    t.skip("Mailchimp API credentials are not configured. No live Mailchimp request was made.");
     return;
   }
   const response = await fetch("https://" + config.server + ".api.mailchimp.com/3.0/ping", {
     headers: { Authorization: mailchimp.authorization(config) }
   });
   assert.equal(response.status, 200);
+});
+
+test("missing or incompatible audience fields fail closed without writing a member", async () => {
+  const saved = saveEnv();
+  useTestConfig();
+  const originalFetch = globalThis.fetch;
+  try {
+    for (const invalid of [
+      { merge_fields: schema.merge_fields.filter((field) => field.merge_id !== 5) },
+      { merge_fields: schema.merge_fields.map((field) => field.merge_id === 4 ? { ...field, options: { choices: ["Japan"] } } : field) }
+    ]) {
+      const fake = routedFetch(() => { throw new Error("No member write expected"); }, undefined, invalid);
+      globalThis.fetch = fake;
+      const res = responseRecorder();
+      await handler({ method: "POST", body: validBody }, res);
+      assert.equal(res.statusCode, 502);
+      assert.doesNotMatch(res.body, /fan@example.com|Montréal/);
+      assert.equal(fake.calls.schema, 1);
+      assert.equal(fake.calls.mailchimp, 0);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreEnv(saved);
+  }
+});
+
+test("blank optional names do not overwrite existing profile names", () => {
+  const values = mailchimp.validateSubmission({ ...validBody, firstName: "", lastName: " " }).values;
+  assert.deepEqual(mailchimp.resolveMergeFields(schema, values), {
+    CITY_SEND: "Montréal", PROVINCE: "QC", POST: "H2X 1Y4", NATION: "Canada"
+  });
+});
+
+test("a provider ZIP field uses the existing postal-code tag", () => {
+  const values = mailchimp.validateSubmission({ ...validBody, postalCode: "01890" }).values;
+  const zipSchema = { merge_fields: schema.merge_fields.map((field) =>
+    field.merge_id === 3 ? { ...field, type: "zip" } : field) };
+  assert.equal(mailchimp.resolveMergeFields(zipSchema, values).POST, "01890");
 });

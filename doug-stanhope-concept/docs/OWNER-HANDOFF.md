@@ -37,7 +37,7 @@ The repository and the hosting project are still in the agency accounts. Until t
 | --- | --- | --- |
 | Source repository, write access | Whoever updates shows and text | Editing and merging into the main branch is what publishes the site |
 | Hosting project | Whoever sets the mailing list up, checks previews, or rolls back | Environment variables, preview addresses, and rollback live here |
-| Mailing-list account | Whoever owns the list | A region text field has to be created there. An API key is only for the optional server function |
+| Mailing-list account | Whoever owns the list | Uses the existing city and location fields. The protected form needs an API key. |
 | Domain registrar | Whoever approves the finished site | The custom domain should be connected only after that approval |
 
 A developer is needed for the mailing-list environment variables if nobody on the team has the hosting project, for domain and DNS changes, for layout or code changes, and for a deployment that fails. Day-to-day show and text edits do not need a developer once repository access exists.

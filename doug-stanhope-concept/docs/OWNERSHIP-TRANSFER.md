@@ -9,7 +9,7 @@ The preview address is temporary. The files in this folder are the thing that mo
 | A place to keep the files | So the team can change shows and text and keep a history. Git hosting is one option. A copy of this folder is enough to start. |
 | The host that will serve the site | Any host that can publish the folder. See `START-HERE.md`. |
 | The domain registrar | The domain stays where it is registered. Only the DNS records change, and only when the team is ready. |
-| The mailing-list account | To add the `REGION` field, turn on double opt-in, read signups, and create the API key the form uses. |
+| The mailing-list account | To create the API key, confirm the existing city and location fields, and verify double opt-in. |
 | Cloudflare (free) | For the Turnstile bot check on the form. The domain does not have to move to Cloudflare. |
 | Google account | For the sheet of tour dates, if you use it. |
 
@@ -26,8 +26,8 @@ Leave the previous site in place until the new one answers on the domain. Do not
 ## Mailing list
 
 1. Confirm the audience ids in `data/site.json` are the list you want. Those ids are already public on the signup form.
-2. Add a text merge field tagged `REGION` if it is not there.
-3. Submit one internal address and check that the region arrives.
+2. Confirm the existing fields in [MAILING-LIST.md](MAILING-LIST.md); no new field is needed.
+3. Submit one internal address and check that city and the other details arrive in the existing fields.
 4. Create the API key and the Turnstile keys, and store them in the host's settings using the names in `.env.example`. Do not put them in the files or in email. Full steps are in `docs/MAILING-LIST.md`.
 
 ## What changes hands

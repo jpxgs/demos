@@ -103,21 +103,20 @@ The graph is one `script#event-jsonld`. It is removed when there is nothing to p
 
 `GET /api/subscribe/` returns `{ "configured": false }` or `{ "configured": true, "provider": "mailchimp" }`. It never returns the key or the audience id.
 
-`POST` validates email, region, and `consent === true`. A non-empty `website` field returns a normal success message and does not call Mailchimp. Then the `token` is checked with `POST https://challenges.cloudflare.com/turnstile/v0/siteverify` (secret, token, first `x-forwarded-for` address). Anything but `success: true` with action `signup` is a 403 and Mailchimp is not called. The endpoint reports `configured: false` and refuses signups with 503 unless the API key and both Turnstile keys are set. A valid signup is `PUT https://{server}.api.mailchimp.com/3.0/lists/{audience}/members/{md5}` with `status_if_new` and `merge_fields`. The URL is built only from the validated server prefix and audience id. The user does not choose the host.
+`POST` validates email, any names supplied, required location fields, and `consent === true`. A non-empty `website` field returns a normal success message and does not call Mailchimp. Then the `token` is checked with `POST https://challenges.cloudflare.com/turnstile/v0/siteverify` (secret, token, first `x-forwarded-for` address). Anything but `success: true` with action `signup` is a 403 and Mailchimp is not called. The endpoint reports `configured: false` and refuses signups with 503 unless the API key and both Turnstile keys are set. After the check, the server looks up the current tags for the existing merge-field IDs before writing. A valid signup is `PUT https://{server}.api.mailchimp.com/3.0/lists/{audience}/members/{md5}` with `status_if_new` and `merge_fields`. The URL is built only from the validated server prefix and audience id. The user does not choose the host.
 
 | Variable | Role |
 | --- | --- |
 | `MAILCHIMP_API_KEY` | Marketing API key. Required |
 | `MAILCHIMP_SERVER_PREFIX` | datacenter, such as `us7`. Defaults to the key's suffix; must match it |
 | `MAILCHIMP_AUDIENCE_ID` | audience id. Defaults to `mailchimp.audienceId` in `data/site.json` |
-| `MAILCHIMP_REGION_MERGE_FIELD` | merge tag, default `REGION` |
 | `MAILCHIMP_STATUS_IF_NEW` | `pending` (default) or `subscribed` |
 | `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile secret. Required |
 | `TURNSTILE_SITE_KEY` | Turnstile public site key. Required (or `turnstileSiteKey` in `data/site.json`). `GET /api/subscribe/` returns it to the page, which loads Turnstile only when `configured` is true |
 
-The public form identifiers, confirmed from the list's own hosted page, are server `us7`, user `99a44c5b158aed2fa397e1429`, audience `e2b49520e8`. That hosted page collects name, email, city, state, postal code, and country. It has no region field. The on-site region value will be rejected until a merge field with the configured tag exists.
+The public form identifiers, confirmed from the list's own hosted page, are server `us7`, user `99a44c5b158aed2fa397e1429`, audience `e2b49520e8`. That hosted page collects name, email, city, state, postal code, and country. The site uses those same fields and resolves their API tags by ID (see the mailing-list guide).
 
-`pending` is reported as "check your email". `subscribed` is reported as already on the list, which is also the result of updating an existing member. `unsubscribed`, `cleaned`, and `archived` return 409 and are not opted back in. A 400 that mentions a merge field returns a generic region-field error and does not echo the provider body.
+`pending` is reported as "check your email". `subscribed` is reported as already on the list, which is also the result of updating an existing member. `unsubscribed`, `cleaned`, and `archived` return 409 and are not opted back in. A 400 that mentions a merge field returns a generic validation error and does not echo the provider body.
 
 No live call was made. The unit test that would ping Mailchimp skips when the three required variables are absent. Do not describe the form as connected until a real internal signup has been checked.
 
@@ -164,8 +163,8 @@ The workflow `.github/workflows/doug-stanhope-checks.yml` runs the unit tests, i
 
 - `tests/site.test.js` covers empty dates, offsets, ticket links, status, unsafe URLs, duplicate ids, and the live show file.
 - `tests/content.test.js` covers podcast links, the Patreon URL, headshots, and escaping.
-- `tests/subscribe.test.js` covers validation, the PUT body, the region merge field, duplicates, honeypot, a bad key suffix, and the skipped live ping.
-- `tests/quality.test.js` covers canonicals, regions, old paths, secrets, and header presence.
+- `tests/subscribe.test.js` covers validation, the PUT body, the existing city and other merge-field IDs, duplicates, honeypot, a bad key suffix, and the skipped live ping.
+- `tests/quality.test.js` covers canonicals, signup fields, old paths, secrets, and header presence.
 - `tests/browser/site.spec.js` covers render, order, keyboard tab order, axe, overflow, the form state, and screenshots.
 - `tests/podcast-feed.test.js` and `tests/sheet.test.js` cover the RSS parser, the sheet parser, merging, caching headers and failure fallbacks.
 - `tests/archive-pages.test.js` also fails if any archived page carries a form.
@@ -175,7 +174,7 @@ Latest local run before this handoff: 45 unit tests passed, 1 skipped (no Mailch
 ## Known limitations
 
 - No upcoming show can be marked complete, or verified in Google's rich results, until a real date is supplied with a time, timezone, venue, city, country, and preferably a street address and ticket URL.
-- A live signup was not completed. Signups need the Mailchimp API key, the Turnstile keys and the `REGION` text field. Until then the endpoint answers 503 and the demo runs in `preview`.
+- A live signup was not completed. Signups need the Mailchimp API key and both Turnstile keys. Until then the endpoint answers 503 and the demo cannot submit real signups.
 - Headshots and a public booking contact were not available. The Herald essay is linked at its working article URL.
 - All Things Comedy returned a bot challenge to a scripted fetch. The address is the one already used by the show's public listings. Apple, Spotify, Patreon, Omny, and the RSS feed were fetched directly. Patreon ` /dougstanhope` returns 404 and is not used.
 - Recovered old-site pages, their capture dates, and the downloads that failed are listed in `docs/OLD-SITE.md`. The copy is not the whole historical site.

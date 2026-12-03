@@ -35,7 +35,6 @@
     return /^[0-9A-Za-z_-]{10,100}$/.test(key) ? key : "";
   }
 
-  const REGION_REJECTION = "That signup did not go through. The mailing list does not have a region field yet, so it rejected the form. It needs a text field tagged REGION.";
   const MODE_STATUS = {
     preview: "Preview copy: signup is not sent. On the live site this goes to the mailing list.",
     off: "Signups are turned off on this copy."
@@ -51,7 +50,12 @@
   function requestBody(fields, token) {
     return {
       email: String(fields.email || "").trim(),
-      region: String(fields.region || ""),
+      firstName: String(fields.firstName || "").trim(),
+      lastName: String(fields.lastName || "").trim(),
+      city: String(fields.city || "").trim(),
+      state: String(fields.state || "").trim(),
+      postalCode: String(fields.postalCode || "").trim(),
+      country: String(fields.country || "").trim(),
       consent: fields.consent === true,
       website: String(fields.website || ""),
       token: String(token || "")
@@ -65,7 +69,6 @@
   function visitorMessage(status, data) {
     const text = plainMessage(data && data.message);
     if (status >= 200 && status < 300) return text || "Check your email to confirm the signup.";
-    if (/region field/i.test(text)) return REGION_REJECTION;
     return text || "The mailing list did not accept the signup. Please try again.";
   }
 
@@ -78,7 +81,6 @@
     signupMode,
     requestBody,
     visitorMessage,
-    REGION_REJECTION,
     MODE_STATUS,
     CHECK_MISSING,
     NOT_OPEN
